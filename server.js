@@ -1154,7 +1154,25 @@ async function postProof(reqId) {
         const png = await renderCard({ uname: w.username, userId: w.user_id, amount: fmtD(w.amount), address: w.address, tx: w.tx });
         const f = new FormData();
         f.append('chat_id', PAYMENT_CHANNEL);
-        f.append('caption', '✅ Withdrawal Paid • Blockchain Verified');
+        const line = '━━━━━━━━━━━━━━━━━━';
+        const caption = '<blockquote>' + [
+            '🟢 <b>Withdrawal Payment Successful</b> ✅',
+            `👤 <b>Username:</b> ${esc(w.username)}`,
+            `🆔 <b>User ID:</b> <code>${esc(w.user_id)}</code>`,
+            `💰 <b>Amount:</b> ${fmtD(w.amount)} BNB`,
+            '🪙 <b>Coin:</b> BNB (BEP20)',
+            `📍 <b>Wallet Address:</b>\n<code>${esc(w.address)}</code>`,
+            `🔗 <b>Transaction Hash:</b>\n<code>${esc(w.tx)}</code>`,
+            '🟢 <b>Status:</b> ✅ PAID',
+            '🔵 <b>Blockchain Verified</b>',
+            line,
+            '🔍 <b>Blockchain Explorer:</b> BscScan',
+            `🟢 <a href="${txUrl(w.tx)}">View Transaction on BscScan ↗</a>`,
+            line,
+            '🟡 <b>BNB SMART CHAIN</b>'
+        ].join('\n\n') + '</blockquote>';
+        f.append('caption', caption);
+        f.append('parse_mode', 'HTML');
         f.append('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: '🔍 View Blockchain Transaction', url: txUrl(w.tx) }]] }));
         f.append('photo', new Blob([png], { type: 'image/png' }), 'payment.png');
         const r = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, { method: 'POST', body: f, signal: AbortSignal.timeout(30000) })).json();
