@@ -1001,3 +1001,36 @@ logos();
   }
 })();
 </script>
+<script>
+/* ===== Professional popup (upar wale toast ki jagah) ===== */
+(function(){
+  const box=document.createElement('div');
+  box.id='pop';box.hidden=true;
+  box.style.cssText='position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(30,8,90,.6)';
+  box.innerHTML='<div class="card mbox" role="dialog" aria-modal="true"><div id="p-ic" style="font-size:54px"></div><h3 id="p-t"></h3><div id="p-a" style="font:900 24px Nunito;color:#16974a;margin-bottom:8px;word-break:break-all"></div><p id="p-m" style="font-size:15px;margin-bottom:16px"></p><button type="button" class="b-green wide">OK</button></div>';
+  document.body.append(box);
+  box.querySelector('button').onclick=()=>box.hidden=true;
+  let win=null;
+  const show=(icon,title,amount,msg)=>{
+    $('p-ic').textContent=icon;$('p-t').textContent=title;$('p-a').textContent=amount;$('p-m').textContent=msg;
+    box.hidden=false;
+  };
+  const CLAIMS={'/api/daily/claim':'daily bonus','/api/task':'task reward','/api/yt/claim':'task reward','/api/ad/claim':'ad reward'};
+  const send=api;
+  api=async function(path,body){
+    const before=+(S&&S.balance)||0;
+    const r=await send(path,body);
+    if(r&&r.ok){
+      const got=(+(S&&S.balance)||0)-before;
+      if(CLAIMS[path])win={title:'Congratulations!',amount:got>0?'+'+got.toFixed(12)+' BNB':'',msg:'You have successfully claimed your '+CLAIMS[path]+'.'};
+      if(path==='/api/withdraw')win={title:'Congratulations!',amount:(+body.amount).toFixed(12)+' BNB',msg:'Your withdrawal request has been submitted successfully. It will be paid after admin approval.'};
+    }
+    return r;
+  };
+  toast=function(m){
+    if(win){const w=win;win=null;return show('🎉',w.title,w.amount,w.msg)}
+    if(/copied/i.test(m))return show('🔗','Link Copied!','','Your referral link has been copied. Share it with friends and earn rewards.');
+    show('ℹ️','Notice','',m);
+  };
+})();
+</script>
