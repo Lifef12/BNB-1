@@ -1163,7 +1163,9 @@ async function postProof(reqId) {
             '',
             `💼 <b>Wallet Address:</b> <code>${esc(w.address)}</code>`,
             '',
-            `✅ <b>PAID</b> | 🔍 <a href="${txUrl(w.tx)}">BscScan ↗</a>`
+            `✅ <b>PAID</b> | 🔍 <a href="${txUrl(w.tx)}">BscScan ↗</a>`,
+            '',
+            `🤖 <b>Join Bot:</b> @${BOT_USERNAME}`
         ].join('\n') + '</blockquote>';
         f.append('caption', caption);
         f.append('parse_mode', 'HTML');
