@@ -288,8 +288,26 @@ const SCHEMA = [
 `CREATE UNIQUE INDEX IF NOT EXISTS withdrawals_tx ON withdrawals(lower(tx)) WHERE tx <> ''`
 ];
 
+// RESET_DB env me koi naya lafz likho (maslan notcoin1) to purana sara data EK BAAR delete hota hai.
+// Wahi lafz dobara restart par kuch delete nahi karta.
+async function resetOnce() {
+    const token = String(process.env.RESET_DB || '').trim();
+    console.log('🔎 RESET check v2: RESET_DB =', token ? '"' + token + '"' : 'set nahi hai');
+    if (!token) return;
+    await q('CREATE TABLE IF NOT EXISTS reset_log (token TEXT PRIMARY KEY)');
+    if ((await q('SELECT 1 FROM reset_log WHERE token=$1', [token])).rows[0]) {
+        console.log('⏭️ Yeh lafz pehle use ho chuka hai, naya likho (maslan ' + token + 'x)');
+        return;
+    }
+    const tables = SCHEMA.map(x => (x.match(/CREATE TABLE IF NOT EXISTS (\w+)/) || [])[1]).filter(Boolean);
+    await q(`DROP TABLE IF EXISTS ${tables.join(', ')} CASCADE`);
+    await q('INSERT INTO reset_log (token) VALUES ($1)', [token]);
+    console.log('🧹 Database reset ho gaya:', tables.join(', '));
+}
+
 async function initDB() {
     try {
+        await resetOnce();
         for (const sql of SCHEMA) await q(sql);
         dbReady = true;
         console.log('✅ PostgreSQL ready (tables OK)');
