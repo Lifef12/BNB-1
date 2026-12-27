@@ -109,26 +109,26 @@ if (!BOT_TOKEN || !DATABASE_URL || !ADMIN_USERNAME || !ADMIN_PASSWORD || !ADMIN_
 
 const WEBHOOK_SECRET = crypto.createHash('sha256').update('wh' + BOT_TOKEN).digest('hex').slice(0, 32);
 
-// ---------- MONEY (BNB) ----------
-const COIN = 'BNB';
-const U = 1e12; // 1 BNB = 1e12 units
+// ---------- MONEY (NOT) ----------
+const COIN = 'NOT';
+const U = 1e9; // 1 NOT = 1e9 units (jetton decimals)
 const toMicro = x => Math.round(Number(x) * U);
 const fromMicro = m => Math.round(Number(m) || 0) / U;
 const fmtD = m => (Number(m) / U).toLocaleString('en-US', { maximumFractionDigits: 12 });
 
-const TASK_REWARD = 4266758; // 0.000004266758 BNB
-const REF_BONUS = 4266758; // 0.000004266758 BNB
-const JOIN_BONUS = 0; // 0.000000000000 BNB
-const DAILY_BONUS = 47361; // 0.000000047361 BNB
+const TASK_REWARD = 2e9; // 2 NOT
+const REF_BONUS = 8e9; // 8 NOT
+const JOIN_BONUS = 0; // 0.000000000000 NOT
+const DAILY_BONUS = 5e8; // 0.5 NOT
 const DAILY_MS = 24 * 3600 * 1000;
-const MIN_WITHDRAW = 28416606; // 0.000028416606 BNB
+const MIN_WITHDRAW = 100e9; // 100 NOT
 const MIN_ADS = 0; // withdraw ke liye ads ki shart band
 const MIN_REFS = 0;
 // Referral "active" = verified + ad dekhi hai + pichle 7 din me ad claim kiya
 const REF_ACTIVE_MS = 7 * 24 * 3600 * 1000;
 
 // ---------- WATCH ADS (Monetag rewarded) ----------
-const AD_REWARD = 94722; // 0.000000094722 BNB
+const AD_REWARD = 3e8; // 0.3 NOT
 const AD_MIN_WATCH_MS = 15 * 1000;
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AD_NEXT_MIN_MS = 2000;
@@ -140,7 +140,7 @@ const MONETAG_REQUIRE_POSTBACK = String(process.env.MONETAG_REQUIRE_POSTBACK || 
 
 // ---------- TASKS ----------
 const YT_CLAIM_DELAY = 10 * 1000;
-const BOT_USERNAME = 'BNBRewardTg_Bot';
+const BOT_USERNAME = 'NotCoinEarnTg_Bot';
 
 // ---------- CHANNELS ----------
 const CHANNEL_UPDATES = { id: '@updatechanneluta', name: 'Channel 1', url: 'https://t.me/updatechanneluta' };
@@ -156,13 +156,13 @@ const PAYMENT_CHANNEL = '@freeappsairdrops';
 
 const WELCOME_IMG = process.env.WELCOME_IMG !== undefined
     ? process.env.WELCOME_IMG
-    : 'https://i.ibb.co/jvwDB3cV/8bb98b0e9ddf0b1b4df2ed34a8b916e4.jpg';
-const WELCOME_TEXT = '🟡 <b>Welcome to BNB 1</b>\n\n' +
+    : 'https://i.ibb.co/wtfzKx3/10300408.webp';
+const WELCOME_TEXT = '🪙 <b>Welcome to $NOT COIN</b>\n\n' +
     '🎁 Claim Daily Bonuses\n' +
     '📺 Watch Ads &amp; Earn\n' +
     '🎯 Complete Tasks\n' +
     '👥 Invite Friends &amp; Earn More\n\n' +
-    '🚀 Watch. Earn. Withdraw BNB!';
+    '🚀 Watch. Earn. Withdraw NOT!';
 
 // ---------- POSTGRES ----------
 const pool = new Pool({
@@ -702,7 +702,7 @@ async function creditForReferrer(refId) {
 }
 
 // ---------- VERIFY ----------
-const JOIN_TEXT = '👋 <b>Welcome to BNB 1!</b>\n\nApp use karne ke liye dono channels join karo, phir <b>Check / Verify</b> dabao.';
+const JOIN_TEXT = '👋 <b>Welcome to $NOT COIN!</b>\n\nApp use karne ke liye dono channels join karo, phir <b>Check / Verify</b> dabao.';
 function welcomeKb() {
     const rows = [];
     if (PUBLIC_URL.startsWith('https://')) rows.push([{ text: '🚀 Open App', web_app: { url: PUBLIC_URL } }]);
@@ -1011,7 +1011,7 @@ async function notifyAdminRequest(reqId, user, amt, address) {
         `📤 <b>New Withdraw Request</b>\n\n` +
         `👤 User: <b>${esc(user.username || 'User')}</b>\n` +
         `🆔 User ID: <code>${esc(user.id)}</code>\n` +
-        `💰 Amount: <b>${fmtD(amt)} ${COIN}</b> (BEP-20)\n` +
+        `💰 Amount: <b>${fmtD(amt)} ${COIN}</b> (TON)\n` +
         `🏦 Address: <code>${esc(address)}</code>` + st,
         adminButtons(reqId)
     );
@@ -1025,7 +1025,7 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
     const address = String(req.body.address || '').trim();
     if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
     if (SECURITY_ON && u.secStatus === 'SECURITY_BLOCKED') return res.status(403).json({ ok: false, code: 'SECURITY_BLOCKED', error: 'Withdrawals are paused until admin review.' });
-    if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return res.json({ ok: false, error: 'Invalid BEP-20 wallet address!' });
+    if (!tonRaw(address)) return res.json({ ok: false, error: 'Invalid TON wallet address!' });
     if (!Number.isFinite(amt) || amt < MIN_WITHDRAW) return res.json({ ok: false, error: `Minimum withdrawal is ${fmtD(MIN_WITHDRAW)} ${COIN}!` });
 
     const adsDone = u.adsWatched || 0;
@@ -1041,7 +1041,7 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
             // Balance row lock: do requests ek saath same balance se withdraw nahi kar sakti
             const b = await c.query('SELECT balance FROM users WHERE id=$1 FOR UPDATE', [u.id]);
             if (!b.rows[0] || Number(b.rows[0].balance) < amt) return { err: 'Insufficient balance!' };
-            await c.query('UPDATE users SET balance = balance - $2, wallet = $3 WHERE id=$1', [u.id, amt, address.toLowerCase()]);
+            await c.query('UPDATE users SET balance = balance - $2, wallet = $3 WHERE id=$1', [u.id, amt, address]);
             await c.query(
                 `INSERT INTO withdrawals (req_id, user_id, amount, address, status, created_at) VALUES ($1,$2,$3,$4,'PENDING',$5)`,
                 [reqId, u.id, amt, address, Date.now()]
@@ -1058,49 +1058,60 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
     notifyAdminRequest(reqId, u, amt, address).catch(e => console.log('notifyAdminRequest error:', e.message));
 }));
 
-// ---------- BSC VERIFY (manual payment, koi private key nahi) ----------
-const RPC_URL = process.env.BSC_RPC_URL || 'https://bsc-dataseed.binance.org';
-const MIN_CONF = Number(process.env.MIN_CONFIRMATIONS) || 12;
-const PAY_FROM = String(process.env.PAY_FROM_WALLET || '').trim().toLowerCase();
-const txUrl = h => 'https://bscscan.com/tx/' + h;
-async function rpc(method, params = []) {
-    const r = await fetch(RPC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(10000) });
-    const d = await r.json();
-    if (d.error) throw new Error(d.error.message);
-    return d.result;
+// ---------- TON VERIFY (manual payment, koi private key nahi) ----------
+const NOT_MASTER = 'EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT';
+// TON address (EQ.../UQ.../0:hex) ko raw form me badlo; ghalat ho to ''
+function tonRaw(a) {
+    a = String(a || '').trim();
+    if (/^0:[0-9a-f]{64}$/i.test(a)) return a.toLowerCase();
+    if (!/^[EU]Q[A-Za-z0-9_+\/-]{46}$/.test(a)) return '';
+    const b = Buffer.from(a.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    let crc = 0;
+    for (const x of b.subarray(0, 34)) {
+        crc ^= x << 8;
+        for (let i = 0; i < 8; i++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xffff;
+    }
+    return b.length === 36 && crc === b.readUInt16BE(34) ? b.readInt8(1) + ':' + b.subarray(2, 34).toString('hex') : '';
 }
+const PAY_FROM = tonRaw(process.env.PAY_FROM_WALLET);
+const txUrl = h => 'https://tonviewer.com/transaction/' + h;
 async function verifyTx(reqId, hash) {
     const checks = [];
     const check = (ok, name) => { checks.push((ok ? '✅ ' : '❌ ') + name); return ok; };
     const done = () => ({ ok: checks.every(c => c.startsWith('✅')), checks });
     const w = (await q(`SELECT * FROM withdrawals WHERE req_id=$1 AND status='PENDING'`, [String(reqId)])).rows[0];
-    if (!check(!!w, 'Pending request') || !check(/^0x[0-9a-f]{64}$/.test(hash), 'TXID format')) return done();
+    if (!check(!!w, 'Pending request') || !check(/^[0-9a-f]{64}$/.test(hash), 'TX hash format (64 characters)')) return done();
     const used = await q('SELECT 1 FROM withdrawals WHERE lower(tx)=$1', [hash]);
-    if (!check(!used.rows[0], 'TXID pehle use nahi hui')) return done();
+    if (!check(!used.rows[0], 'TX hash pehle use nahi hui')) return done();
     try {
-        if (!check(Number(await rpc('eth_chainId')) === 56, 'BNB Smart Chain (56)')) return done();
-        const [t, rc] = await Promise.all([rpc('eth_getTransactionByHash', [hash]), rpc('eth_getTransactionReceipt', [hash])]);
-        if (!check(!!(t && rc), 'Transaction mil gayi')) return done();
-        check(rc.status === '0x1', 'Transaction successful');
-        check(String(t.to).toLowerCase() === w.address.toLowerCase(), 'Receiver wallet');
-        check(BigInt(t.value) === BigInt(w.amount) * 1000000n, 'Amount ' + fmtD(w.amount) + ' BNB');
-        if (PAY_FROM) check(String(t.from).toLowerCase() === PAY_FROM, 'Sender aap ka wallet');
-        const [latest, block] = await Promise.all([rpc('eth_blockNumber'), rpc('eth_getBlockByNumber', [rc.blockNumber, false])]);
-        const conf = Number(latest) - Number(rc.blockNumber) + 1;
-        check(conf >= MIN_CONF, `Confirmations ${conf}/${MIN_CONF}`);
-        check(Number(block.timestamp) * 1000 >= Number(w.created_at) - 60000, 'Payment request ke baad ki hai');
-    } catch (e) { check(false, 'RPC error, dobara try karo: ' + e.message); }
+        const headers = process.env.TONAPI_KEY ? { Authorization: 'Bearer ' + process.env.TONAPI_KEY } : {};
+        const r = await fetch('https://tonapi.io/v2/events/' + hash, { headers, signal: AbortSignal.timeout(10000) });
+        if (!check(r.ok, 'Transaction mil gayi')) return done();
+        const ev = await r.json();
+        check(!ev.in_progress, 'Transaction complete');
+        const master = tonRaw(NOT_MASTER), to = tonRaw(w.address);
+        const t = (ev.actions || []).filter(a => a.type === 'JettonTransfer' && a.status === 'ok').map(a => a.JettonTransfer)
+            .find(x => x && x.jetton && x.jetton.address === master && x.recipient && x.recipient.address === to);
+        if (!check(!!t, 'NOT coin transfer, receiver wallet sahi')) return done();
+        check(BigInt(t.amount) === BigInt(w.amount), 'Amount ' + fmtD(w.amount) + ' NOT');
+        if (PAY_FROM) check(!!t.sender && t.sender.address === PAY_FROM, 'Sender aap ka wallet');
+        check(Number(ev.timestamp) * 1000 >= Number(w.created_at) - 60000, 'Payment request ke baad ki hai');
+    } catch (e) { check(false, 'TON API error, dobara try karo: ' + e.message); }
     return done();
 }
 
 // ---------- PAYMENT CARD ----------
-const CARD_LOGO_URL = process.env.CARD_LOGO_URL || 'https://i.ibb.co/jvwDB3cV/8bb98b0e9ddf0b1b4df2ed34a8b916e4.jpg';
+const CARD_LOGO_URL = process.env.CARD_LOGO_URL || 'https://i.ibb.co/wtfzKx3/10300408.webp';
 let logoData = '';
 async function loadLogo() {
     if (logoData) return logoData;
     try {
         const r = await fetch(CARD_LOGO_URL, { signal: AbortSignal.timeout(8000) });
-        if (r.ok) logoData = `data:${r.headers.get('content-type') || 'image/jpeg'};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64');
+        if (r.ok) {
+            let buf = Buffer.from(await r.arrayBuffer()), type = r.headers.get('content-type') || 'image/png';
+            if (type.includes('webp')) { buf = await require('sharp')(buf).png().toBuffer(); type = 'image/png'; } // resvg webp nahi padhta
+            logoData = `data:${type};base64,` + buf.toString('base64');
+        }
     } catch (e) { console.log('logo error:', e.message); }
     return logoData;
 }
@@ -1109,7 +1120,7 @@ function cardSvg(d, logo) {
     const tick = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><path d="M${x - r / 2} ${y}l${r / 3} ${r / 3}l${r * .65} ${-r * .65}" fill="none" stroke="#fff" stroke-width="${r / 4.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
     const img = (x, y, s) => logo ? `<image x="${x}" y="${y}" width="${s}" height="${s}" href="${logo}" xlink:href="${logo}"/>` : '';
     const two = s => [s.slice(0, Math.ceil(s.length / 2)), s.slice(Math.ceil(s.length / 2))];
-    const rows = [['Username', d.uname], ['User ID', d.userId], ['Amount', d.amount + ' BNB'], ['Coin', 'BNB (BEP20)'], ['Wallet Address', d.address], ['Transaction Hash', d.tx], ['Status', '']];
+    const rows = [['Username', d.uname], ['User ID', d.userId], ['Amount', d.amount + ' NOT'], ['Coin', 'Notcoin (TON)'], ['Wallet Address', d.address], ['Transaction Hash', d.tx], ['Status', '']];
     const table = rows.map(([k, v], i) => {
         const y = 320 + i * 100;
         let s = (i ? `<path d="M65 ${y}H959" stroke="#ddd" stroke-width="2"/>` : '') + T(80, y + 60, k + ':', 27);
@@ -1121,16 +1132,16 @@ function cardSvg(d, logo) {
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1536" viewBox="0 0 1024 1536">
 <rect width="1024" height="1536" fill="#f5f5f5"/>
 <rect x="30" y="30" width="964" height="250" rx="36" fill="#111"/><path d="M880 280L994 140V244Q994 280 958 280Z" fill="#f3ba2f"/>
-${img(75, 55, 130)}${T(140, 220, 'BNB', 44, '#f3ba2f', 'text-anchor="middle"')}${T(140, 252, 'SMART CHAIN', 20, '#f3ba2f', 'text-anchor="middle"')}
+${img(75, 55, 130)}${T(140, 220, 'Notcoin', 34, '#f3ba2f', 'text-anchor="middle"')}${T(140, 252, 'TON CHAIN', 20, '#f3ba2f', 'text-anchor="middle"')}
 <path d="M265 70V240" stroke="#f3ba2f" stroke-width="3"/>${tick(355, 155, 52, '#22b33a')}
 ${T(430, 135, 'Withdrawal Payment', 40, '#fff')}${T(430, 215, 'Successful', 72, '#4ade50')}
 <rect x="45" y="310" width="934" height="720" rx="30" fill="#fff" stroke="#e0b341" stroke-width="3"/>
 <path d="M375 330V1010" stroke="#ddd" stroke-width="2"/>${table}
 <rect x="45" y="1055" width="934" height="240" rx="30" fill="#fff6df" stroke="#e0b341" stroke-width="3"/>
-${T(90, 1125, 'Blockchain Explorer', 36)}${T(934, 1125, 'BscScan', 36, '#111', 'text-anchor="end"')}
-<rect x="75" y="1165" width="874" height="100" rx="22" fill="#16902c"/>${T(512, 1227, 'View Transaction on BscScan ↗', 34, '#fff', 'text-anchor="middle"')}
+${T(90, 1125, 'Blockchain Explorer', 36)}${T(934, 1125, 'Tonviewer', 36, '#111', 'text-anchor="end"')}
+<rect x="75" y="1165" width="874" height="100" rx="22" fill="#16902c"/>${T(512, 1227, 'View Transaction on Tonviewer ↗', 34, '#fff', 'text-anchor="middle"')}
 <rect x="30" y="1325" width="964" height="181" rx="36" fill="#111"/><path d="M30 1360Q250 1300 520 1325H66Z" fill="#f3ba2f"/>
-${T(80, 1420, 'BNB', 52, '#f3ba2f')}${T(80, 1458, 'SMART CHAIN', 24, '#fff')}<path d="M305 1370V1470" stroke="#f3ba2f" stroke-width="3"/>
+${T(80, 1420, 'Notcoin', 46, '#f3ba2f')}${T(80, 1458, 'TON CHAIN', 24, '#fff')}<path d="M305 1370V1470" stroke="#f3ba2f" stroke-width="3"/>
 ${T(340, 1428, 'Fast • Secure • Verifiable', 28, '#fff')}${img(830, 1350, 130)}
 </svg>`;
 }
@@ -1157,11 +1168,11 @@ async function postProof(reqId) {
             '',
             `👤 <b>Username:</b> ${esc(w.username)}`,
             `🆔 <b>User ID:</b> <code>${esc(w.user_id)}</code>`,
-            `💰 <b>Amount:</b> ${fmtD(w.amount)} BNB (BEP20)`,
+            `💰 <b>Amount:</b> ${fmtD(w.amount)} NOT (TON)`,
             '',
             `💼 <b>Wallet Address:</b> <code>${esc(w.address)}</code>`,
             '',
-            `✅ <b>PAID</b> | 🔍 <a href="${txUrl(w.tx)}">BscScan ↗</a>`,
+            `✅ <b>PAID</b> | 🔍 <a href="${txUrl(w.tx)}">Tonviewer ↗</a>`,
             '',
             `🤖 <b>Join Bot:</b> @${BOT_USERNAME}`
         ].join('\n') + '</blockquote>';
@@ -1248,7 +1259,7 @@ app.post('/api/webhook', async (req, res) => {
                 if (vs === 'OK') await sendWelcome(chatId, welcomeKb());
                 else await sendJoinPrompt(chatId, vs === 'ERROR' ? 'Channel check abhi nahi ho saka. Thori der baad "Check / Verify" dabao.' : null);
             } else if (text === '/admin' && chatId === ADMIN_ID) {
-                await sendMsg(chatId, '👑 <b>BNB 1 Admin</b>',
+                await sendMsg(chatId, '👑 <b>$NOT COIN Admin</b>',
                     PUBLIC_URL ? { inline_keyboard: [[{ text: '🔐 Admin Login Panel', url: `${PUBLIC_URL}/admin/login` }]] } : undefined);
             }
         } else if (update.callback_query) {
@@ -1345,7 +1356,7 @@ function checkAdmin(req, res, next) {
 app.get('/admin/login', (req, res) => {
     res.send(`<!DOCTYPE html><html><head><title>Admin Login</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#fff;display:flex;justify-content:center;align-items:center;height:100vh;margin:0}.c{background:#0c121d;border:1px solid #1d2a40;padding:30px;border-radius:16px;width:90%;max-width:360px;text-align:center}h2{color:#19f5a5}input{width:100%;padding:12px;margin-bottom:12px;background:#05080f;border:1px solid #2a3a55;color:#fff;border-radius:8px}button{width:100%;padding:12px;background:#19f5a5;color:#031410;font-weight:bold;border:none;border-radius:8px;cursor:pointer}</style></head>
-<body><div class="c"><h2>🟡 BNB 1 Admin</h2><form action="/admin/login" method="POST"><input name="username" placeholder="Username" required><input type="password" name="password" placeholder="Password" required>${TOTP_ON ? '<input name="code" placeholder="2FA Code (6 digits)" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>' : ''}<button>Login</button></form></div></body></html>`);
+<body><div class="c"><h2>🪙 $NOT COIN Admin</h2><form action="/admin/login" method="POST"><input name="username" placeholder="Username" required><input type="password" name="password" placeholder="Password" required>${TOTP_ON ? '<input name="code" placeholder="2FA Code (6 digits)" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>' : ''}<button>Login</button></form></div></body></html>`);
 });
 
 app.post('/admin/login', (req, res) => {
@@ -1369,7 +1380,7 @@ app.post('/admin/login', (req, res) => {
 });
 
 app.get('/admin/2fa-setup', checkAdmin, (req, res) => {
-    const label = encodeURIComponent('BNB 1 Admin');
+    const label = encodeURIComponent('$NOT COIN Admin');
     const uri = `otpauth://totp/${label}?secret=${setupSecret}&issuer=${label}&digits=6&period=30`;
     const body = TOTP_ON
         ? `<h2>✅ 2FA is ON</h2>`
@@ -1443,11 +1454,11 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 <td><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.req_id)}">Approve</button> <button class="b r" data-act="req" data-do="reject" data-id="${esc(r.req_id)}">Reject</button> <button class="b r" data-act="blk" data-uid="${esc(r.user_id)}">Block</button></td></tr>`).join('');
 
     const reqCards = pending.map((r, i) => `<div class="rq">
-<div class="rq-top"><div><b>${esc(r.username || 'User')}</b><br><code>${esc(r.user_id)}</code></div><div class="rq-side"><div class="rq-amt">${fmtD(r.amount)} ${COIN}</div><button type="button" class="cp" data-copy="${(Number(r.amount) / U).toFixed(12)}">📋 Copy Amount</button></div></div>
+<div class="rq-top"><div><b>${esc(r.username || 'User')}</b><br><code>${esc(r.user_id)}</code></div><div class="rq-side"><div class="rq-amt">${fmtD(r.amount)} ${COIN}</div><button type="button" class="cp" data-copy="${(Number(r.amount) / U).toFixed(9)}">📋 Copy Amount</button></div></div>
 <div class="rq-grid"><div><small>Verified refs</small><b>${pStats[i].refs}</b></div><div><small>Ads watched</small><b>${pStats[i].ads}</b></div><div><small>Withdrawn (paid #)</small><b>${fmtD(pStats[i].totalWithdrawn)} (${pStats[i].paidCount})</b></div><div><small>Requested</small><b>${new Date(Number(r.created_at)).toISOString().slice(0, 16).replace('T', ' ')}</b></div></div>
-<div class="rq-wallet"><small>Wallet (BEP-20)</small><code>${esc(r.address)}</code><br><button type="button" class="cp" data-copy="${esc(r.address)}">📋 Copy Address</button></div>
+<div class="rq-wallet"><small>Wallet (TON)</small><code>${esc(r.address)}</code><br><button type="button" class="cp" data-copy="${esc(r.address)}">📋 Copy Address</button></div>
 <div class="rq-risk">${riskCell(pRisk[i])}</div>
-<input id="tx_${esc(r.req_id)}" placeholder="Transaction Hash (TXID) 0x..." style="margin-bottom:8px">
+<input id="tx_${esc(r.req_id)}" placeholder="Transaction Hash (TXID) - Tonviewer se" style="margin-bottom:8px">
 <div class="rq-btns"><button class="b" data-act="verify" data-id="${esc(r.req_id)}">🔍 Verify</button><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.req_id)}">✅ Approve</button><button class="b r" data-act="req" data-do="reject" data-id="${esc(r.req_id)}">❌ Reject</button><button class="b r" data-act="blk" data-uid="${esc(r.user_id)}">🚫 Block</button></div>
 </div>`).join('');
 
@@ -1468,13 +1479,13 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 <div class="row"><input id="smsg" placeholder="Message to this user"><button class="b" data-act="msg" data-uid="${esc(found.id)}">Send</button></div></div>`;
     } else if (qs) userBox = '<p style="color:#ef4444">User not found!</p>';
 
-    res.send(`<!DOCTYPE html><html><head><title>BNB 1 Admin</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    res.send(`<!DOCTYPE html><html><head><title>$NOT COIN Admin</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>${ADMIN_CSS}
 .rq-side{text-align:right}.rq-amt{word-break:break-all}
 .cp{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:9px 16px;border:1px solid #2b3a55;border-radius:8px;background:#1b2538;color:#fff;font-size:13px;cursor:pointer}
 .cp:active{transform:scale(.96)}.cp.ok{background:#22c55e;border-color:#22c55e;color:#031410}
 </style></head><body>
-<div class="top"><h1>🟡 BNB 1 Admin</h1><span><a class="lo" style="background:#60a5fa;color:#031410" href="/admin/users">👥 All Users</a><a class="lo" style="background:#60a5fa;color:#031410" href="/admin/ads-list">🎬 Ads List</a><a class="lo" style="background:#f59e0b;color:#031410" href="/admin/security">🛡 Security${agg.blocked ? ' (' + agg.blocked + ')' : ''}</a><a class="lo" href="/admin/logout">Logout</a></span></div>
+<div class="top"><h1>🪙 $NOT COIN Admin</h1><span><a class="lo" style="background:#60a5fa;color:#031410" href="/admin/users">👥 All Users</a><a class="lo" style="background:#60a5fa;color:#031410" href="/admin/ads-list">🎬 Ads List</a><a class="lo" style="background:#f59e0b;color:#031410" href="/admin/security">🛡 Security${agg.blocked ? ' (' + agg.blocked + ')' : ''}</a><a class="lo" href="/admin/logout">Logout</a></span></div>
 <p style="font-size:12px;margin-bottom:6px">${TOTP_ON ? '🔒 2FA: <b>ON</b>' : '⚠️ 2FA: <b style="color:#f59e0b">OFF</b> - <a href="/admin/2fa-setup" style="color:#19f5a5">Enable now</a>'} | 🛡 Anti-fraud: <b>${SECURITY_ON ? 'ON' : 'OFF'}</b> | 🗄 DB: <b>PostgreSQL</b></p>
 <p style="font-size:12px;color:#7e8ba3;margin-bottom:12px;word-break:break-all">Webhook: <code>${esc(wh.url || 'NOT SET')}</code> | Pending: ${esc(wh.pending_update_count || 0)}${wh.last_error_message ? ' | <span style="color:#ef4444">Last error: ' + esc(wh.last_error_message) + '</span>' : ''} | Server: ${esc(PUBLIC_URL || 'PUBLIC_URL not set')} | Bot: @${esc(BOT_USERNAME)}</p>
 <div class="grid">
