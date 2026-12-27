@@ -134,7 +134,7 @@ const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AD_NEXT_MIN_MS = 2000;
 // false = adhoora ad 15s ke baad khud khatam hota hai, naya Open ho sakta hai (HTML me SDK fail hone par user lock nahi hota)
 const AD_STRICT_CLAIM_FIRST = false;
-const MONETAG_ZONE_ID = String(process.env.MONETAG_ZONE_ID || '12348157');
+const MONETAG_ZONE_ID = String(process.env.MONETAG_ZONE_ID || '12578641');
 const MONETAG_POSTBACK_SECRET = String(process.env.MONETAG_POSTBACK_SECRET || '');
 const MONETAG_REQUIRE_POSTBACK = String(process.env.MONETAG_REQUIRE_POSTBACK || 'false') === 'true';
 
@@ -148,9 +148,9 @@ const CHANNEL_PAYOUTS = { id: '@freeappsairdrops', name: 'Channel 3 (Payments)',
 const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYOUTS];
 const TG_TASKS = {
     tg2: { id: '@freeappsairdrops', name: 'Channel 3', url: 'https://t.me/freeappsairdrops' },
-    tg3: { id: '@updatechanneluta', name: 'Channel 1', url: 'https://t.me/updatechanneluta' }
+    tg3: { id: '@cryptotech16', name: 'Telegram', url: 'https://t.me/cryptotech16' }
 };
-const YT_TASKS = ['yt1'];
+const YT_TASKS = ['yt1', 'yt2'];
 // Payment proof is channel me automatic post hota hai (bot ko is channel ka ADMIN banao, "Post messages" permission ke sath)
 const PAYMENT_CHANNEL = '@freeappsairdrops';
 
@@ -661,13 +661,11 @@ const statsLine = s =>
 
 // ---------- REFERRAL NOTIFICATION (referrer ko message) ----------
 function referralNotifyText() {
-    return `🔔 <b>REFERRAL BONUS RECEIVED!</b>\n\n` +
-        `🎊 <b>Congratulations!</b> Your invitation was successful.\n\n` +
-        `👤 <b>1 New Referral Confirmed</b>\n` +
-        `💎 <b>+${fmtD(REF_BONUS)} ${COIN}</b> credited to your wallet!\n\n` +
-        `🔥 Keep inviting friends, earn more rewards.\n\n` +
-        `🚀 <b>Your next reward is just one invite away!</b>\n\n` +
-        CHANNEL_PAYOUTS.url;
+    return `🔔 <b>New Referral Verified Successfully!</b>\n\n` +
+        `🎉 Congratulations! Your referral has been confirmed.\n\n` +
+        `👤 New Referral: <b>1</b>\n` +
+        `💎 Bonus: <b>+${fmtD(REF_BONUS)} ${COIN}</b>\n\n` +
+        `🚀 Invite more friends and earn more rewards!`;
 }
 
 // ---------- REFERRAL CREDIT (atomic: ek referee = ek referral, PK se) ----------
@@ -1445,9 +1443,9 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 <td><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.req_id)}">Approve</button> <button class="b r" data-act="req" data-do="reject" data-id="${esc(r.req_id)}">Reject</button> <button class="b r" data-act="blk" data-uid="${esc(r.user_id)}">Block</button></td></tr>`).join('');
 
     const reqCards = pending.map((r, i) => `<div class="rq">
-<div class="rq-top"><div><b>${esc(r.username || 'User')}</b><br><code>${esc(r.user_id)}</code></div><div class="rq-amt">${fmtD(r.amount)} ${COIN}</div></div>
+<div class="rq-top"><div><b>${esc(r.username || 'User')}</b><br><code>${esc(r.user_id)}</code></div><div class="rq-side"><div class="rq-amt">${fmtD(r.amount)} ${COIN}</div><button type="button" class="cp" data-copy="${(Number(r.amount) / U).toFixed(12)}">📋 Copy Amount</button></div></div>
 <div class="rq-grid"><div><small>Verified refs</small><b>${pStats[i].refs}</b></div><div><small>Ads watched</small><b>${pStats[i].ads}</b></div><div><small>Withdrawn (paid #)</small><b>${fmtD(pStats[i].totalWithdrawn)} (${pStats[i].paidCount})</b></div><div><small>Requested</small><b>${new Date(Number(r.created_at)).toISOString().slice(0, 16).replace('T', ' ')}</b></div></div>
-<div class="rq-wallet"><small>Wallet (BEP-20)</small><code>${esc(r.address)}</code></div>
+<div class="rq-wallet"><small>Wallet (BEP-20)</small><code>${esc(r.address)}</code><br><button type="button" class="cp" data-copy="${esc(r.address)}">📋 Copy Address</button></div>
 <div class="rq-risk">${riskCell(pRisk[i])}</div>
 <input id="tx_${esc(r.req_id)}" placeholder="Transaction Hash (TXID) 0x..." style="margin-bottom:8px">
 <div class="rq-btns"><button class="b" data-act="verify" data-id="${esc(r.req_id)}">🔍 Verify</button><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.req_id)}">✅ Approve</button><button class="b r" data-act="req" data-do="reject" data-id="${esc(r.req_id)}">❌ Reject</button><button class="b r" data-act="blk" data-uid="${esc(r.user_id)}">🚫 Block</button></div>
@@ -1471,7 +1469,11 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     } else if (qs) userBox = '<p style="color:#ef4444">User not found!</p>';
 
     res.send(`<!DOCTYPE html><html><head><title>BNB 1 Admin</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>${ADMIN_CSS}</style></head><body>
+<style>${ADMIN_CSS}
+.rq-side{text-align:right}.rq-amt{word-break:break-all}
+.cp{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:9px 16px;border:1px solid #2b3a55;border-radius:8px;background:#1b2538;color:#fff;font-size:13px;cursor:pointer}
+.cp:active{transform:scale(.96)}.cp.ok{background:#22c55e;border-color:#22c55e;color:#031410}
+</style></head><body>
 <div class="top"><h1>🟡 BNB 1 Admin</h1><span><a class="lo" style="background:#60a5fa;color:#031410" href="/admin/users">👥 All Users</a><a class="lo" style="background:#60a5fa;color:#031410" href="/admin/ads-list">🎬 Ads List</a><a class="lo" style="background:#f59e0b;color:#031410" href="/admin/security">🛡 Security${agg.blocked ? ' (' + agg.blocked + ')' : ''}</a><a class="lo" href="/admin/logout">Logout</a></span></div>
 <p style="font-size:12px;margin-bottom:6px">${TOTP_ON ? '🔒 2FA: <b>ON</b>' : '⚠️ 2FA: <b style="color:#f59e0b">OFF</b> - <a href="/admin/2fa-setup" style="color:#19f5a5">Enable now</a>'} | 🛡 Anti-fraud: <b>${SECURITY_ON ? 'ON' : 'OFF'}</b> | 🗄 DB: <b>PostgreSQL</b></p>
 <p style="font-size:12px;color:#7e8ba3;margin-bottom:12px;word-break:break-all">Webhook: <code>${esc(wh.url || 'NOT SET')}</code> | Pending: ${esc(wh.pending_update_count || 0)}${wh.last_error_message ? ' | <span style="color:#ef4444">Last error: ' + esc(wh.last_error_message) + '</span>' : ''} | Server: ${esc(PUBLIC_URL || 'PUBLIC_URL not set')} | Bot: @${esc(BOT_USERNAME)}</p>
@@ -1488,6 +1490,10 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 <div class="card"><h3>📢 Broadcast</h3><input id="bcimg" placeholder="Image link (optional, direct i.ibb.co/...jpg)" style="width:100%;margin-bottom:10px"><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
 <script>
 async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();alert(d.message||'Done');return d}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const v=b.dataset.copy,old=b.textContent;
+const done=()=>{b.classList.add('ok');b.textContent='✓ Copied';setTimeout(()=>{b.classList.remove('ok');b.textContent=old},1500)};
+const alt=()=>{const t=document.createElement('textarea');t.value=v;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();ok?done():prompt('Copy:',v)};
+navigator.clipboard?navigator.clipboard.writeText(v).then(done,alt):alt()});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;let d;
 const h=document.getElementById('tx_'+b.dataset.id);
 if(a==='verify'){await post('/admin/verify-tx',{reqId:b.dataset.id,txHash:h.value});return}
