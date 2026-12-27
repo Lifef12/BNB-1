@@ -1100,6 +1100,25 @@ function tonRaw(a) {
 }
 const PAY_FROM = tonRaw(process.env.PAY_FROM_WALLET);
 const txUrl = h => 'https://tonviewer.com/transaction/' + h;
+// Binance wagera kabhi message hash dete hain, is liye dono tarah dhoondo.
+// Ghalat TONAPI_KEY ho to bina key ke dobara try karta hai.
+async function findTonEvent(hash) {
+    const key = String(process.env.TONAPI_KEY || '').trim();
+    const get = async path => {
+        const url = 'https://tonapi.io/v2/' + path;
+        let r = await fetch(url, { headers: key ? { Authorization: 'Bearer ' + key } : {}, signal: AbortSignal.timeout(10000) });
+        if (key && (r.status === 401 || r.status === 403)) {
+            console.log('⚠️ TONAPI_KEY reject hui, bina key ke try');
+            r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        }
+        if (!r.ok) console.log('TonAPI', r.status, path);
+        return r;
+    };
+    const r = await get('events/' + hash);
+    if (r.ok || r.status === 429) return r;
+    const m = await get('blockchain/messages/' + hash + '/transaction');
+    return m.ok ? get('events/' + (await m.json()).hash) : r;
+}
 async function verifyTx(reqId, hash) {
     const checks = [];
     const check = (ok, name) => { checks.push((ok ? '✅ ' : '❌ ') + name); return ok; };
@@ -1109,9 +1128,8 @@ async function verifyTx(reqId, hash) {
     const used = await q('SELECT 1 FROM withdrawals WHERE lower(tx)=$1', [hash]);
     if (!check(!used.rows[0], 'TX hash pehle use nahi hui')) return done();
     try {
-        const headers = process.env.TONAPI_KEY ? { Authorization: 'Bearer ' + process.env.TONAPI_KEY } : {};
-        const r = await fetch('https://tonapi.io/v2/events/' + hash, { headers, signal: AbortSignal.timeout(10000) });
-        if (!check(r.ok, 'Transaction mil gayi')) return done();
+        const r = await findTonEvent(hash);
+        if (!check(r.ok, 'Transaction mil gayi' + (r.ok ? '' : ' (TonAPI ' + r.status + ')'))) return done();
         const ev = await r.json();
         check(!ev.in_progress, 'Transaction complete');
         const master = tonRaw(NOT_MASTER), to = tonRaw(w.address);
@@ -1120,7 +1138,7 @@ async function verifyTx(reqId, hash) {
         if (!check(!!t, '$NOT COIN transfer, receiver wallet sahi')) return done();
         check(BigInt(t.amount) === BigInt(w.amount), 'Amount ' + fmtD(w.amount) + ' $NOT COIN');
         if (PAY_FROM) check(!!t.sender && t.sender.address === PAY_FROM, 'Sender aap ka wallet');
-        check(Number(ev.timestamp) * 1000 >= Number(w.created_at) - 60000, 'Payment request ke baad ki hai');
+        check(Number(ev.timestamp) * 1000 >= Number(w.created_at) - 15 * 60000, 'Payment request ke waqt ya baad ki hai');
     } catch (e) { check(false, 'TON API error, dobara try karo: ' + e.message); }
     return done();
 }
