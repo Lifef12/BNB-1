@@ -116,19 +116,19 @@ const toMicro = x => Math.round(Number(x) * U);
 const fromMicro = m => Math.round(Number(m) || 0) / U;
 const fmtD = m => (Number(m) / U).toLocaleString('en-US', { maximumFractionDigits: 12 });
 
-const TASK_REWARD = 2e9; // 2 NOT
+const TASK_REWARD = 5e9; // 5 NOT
 const REF_BONUS = 8e9; // 8 NOT
 const JOIN_BONUS = 0; // 0.000000000000 NOT
 const DAILY_BONUS = 5e8; // 0.5 NOT
 const DAILY_MS = 24 * 3600 * 1000;
-const MIN_WITHDRAW = 100e9; // 100 NOT
+const MIN_WITHDRAW = 60e9; // 60 NOT
 const MIN_ADS = 0; // withdraw ke liye ads ki shart band
 const MIN_REFS = 0;
 // Referral "active" = verified + ad dekhi hai + pichle 7 din me ad claim kiya
 const REF_ACTIVE_MS = 7 * 24 * 3600 * 1000;
 
 // ---------- WATCH ADS (Monetag rewarded) ----------
-const AD_REWARD = 3e8; // 0.3 NOT
+const AD_REWARD = 5e8; // 0.5 NOT
 const AD_MIN_WATCH_MS = 15 * 1000;
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AD_NEXT_MIN_MS = 2000;
