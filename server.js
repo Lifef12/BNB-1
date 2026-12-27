@@ -189,6 +189,8 @@ async function tx(fn) {
 }
 
 let dbReady = false;
+const TAP_MAX = 500;          // roz 500 taps
+const TAP_REWARD = 1e7;       // 0.01 NOT har tap = 5 NOT roz
 const SCHEMA = [
 `CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
@@ -285,7 +287,9 @@ const SCHEMA = [
 `ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS verified_at BIGINT NOT NULL DEFAULT 0`,
 `ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS approved_by TEXT NOT NULL DEFAULT ''`,
 `ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS notified BOOLEAN NOT NULL DEFAULT FALSE`,
-`CREATE UNIQUE INDEX IF NOT EXISTS withdrawals_tx ON withdrawals(lower(tx)) WHERE tx <> ''`
+`CREATE UNIQUE INDEX IF NOT EXISTS withdrawals_tx ON withdrawals(lower(tx)) WHERE tx <> ''`,
+`ALTER TABLE users ADD COLUMN IF NOT EXISTS tap_day TEXT NOT NULL DEFAULT ''`,
+`ALTER TABLE users ADD COLUMN IF NOT EXISTS tap_count INTEGER NOT NULL DEFAULT 0`
 ];
 
 // RESET_DB env me koi naya lafz likho (maslan notcoin1) to purana sara data EK BAAR delete hota hai.
@@ -625,6 +629,7 @@ async function userView(u) {
             [u.id, Date.now() - AD_TOKEN_TTL_MS])
     ]);
     const todayDay = utcDay();
+    const tp = (await q('SELECT tap_day, tap_count FROM users WHERE id=$1', [u.id])).rows[0];
     const pending = pc.rows[0];
     const o = open.rows[0];
     return {
@@ -642,6 +647,7 @@ async function userView(u) {
             tg2: tasks.has('tg2'), tg3: tasks.has('tg3'), yt1: tasks.has('yt1'), yt2: tasks.has('yt2')
         },
         taskLinks: { tg2: TG_TASKS.tg2.url, tg3: TG_TASKS.tg3.url },
+        tap: { done: tp && tp.tap_day === String(todayDay) ? tp.tap_count : 0, max: TAP_MAX, reward: TAP_REWARD / U },
         daily: { lastClaim: u.dailyAt || 0, reward: fromMicro(DAILY_BONUS) },
         ads: { reward: AD_REWARD / U, minWatch: AD_MIN_WATCH_MS, lastClaim: u.adLastClaim || 0, watched: u.adsWatched || 0 },
         security: { status: SECURITY_ON ? (u.secStatus || 'OK') : 'OK' },
@@ -820,6 +826,24 @@ async function dailyClaim(req, res) {
 }
 app.post('/api/daily/claim', auth, wrap(dailyClaim));
 app.post('/api/daily', auth, wrap(dailyClaim));
+
+// ---------- TAP TO EARN ----------
+app.post('/api/tap', auth, wrap(async (req, res) => {
+    const u = req.user;
+    if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
+    const sg = secGate(u, 'reward');
+    if (sg) return res.status(403).json({ ok: false, ...sg });
+    const guard = await guardCached(u);
+    if (guard) return res.json({ ok: false, error: guard });
+    if (!rl('tap:' + u.id, 40, 60000)) return res.json({ ok: false, error: 'Too fast! Please tap slower.' });
+    const n = Math.floor(Number(req.body.taps));
+    if (!(n >= 1 && n <= 50)) return res.json({ ok: false, error: 'Invalid taps' });
+    const cur = 'CASE WHEN tap_day=$2 THEN tap_count ELSE 0 END';
+    await q(`UPDATE users SET tap_count = LEAST($4::int, (${cur}) + $3::int),
+             balance = balance + (LEAST($4::int, (${cur}) + $3::int) - (${cur}))::bigint * $5::bigint,
+             tap_day = $2 WHERE id=$1`, [u.id, String(utcDay()), n, TAP_MAX, TAP_REWARD]);
+    res.json({ ok: true, data: await userView(await getUser(u.id)) });
+}));
 
 // ---------- TELEGRAM TASKS ----------
 app.post('/api/task', auth, wrap(async (req, res) => {
