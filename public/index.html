@@ -270,20 +270,15 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
     <div class="rwrow"><span>Minimum Withdrawal</span><em>60 $NOT COIN</em></div>
   </div>
 
-  <div class="card">
-    <div class="promo">
-      <div style="flex:1">
-        <span class="sticker y">Daily gift</span>
-        <h2 style="margin-top:8px">Daily streak</h2>
-        <p>Claim your gift every 24 hours. Come back daily!</p>
-      </div>
-      <div style="font-size:54px">🎁</div>
-    </div>
-    <div class="streak" id="streak"></div>
-    <button class="b-green wide dailybtn" style="margin-top:12px">CLAIM DAILY</button>
+  <div class="card" id="tapcard">
+    <span class="sticker y">Tap to earn</span>
+    <div id="tapcoin" role="button" aria-label="Tap coin"><img src="https://i.ibb.co/wtfzKx3/10300408.webp" alt="" draggable="false"></div>
+    <div class="taptop"><span id="tapsub">Every tap = 0.01 $NOT COIN</span><b id="tapcnt">0 / 500</b></div>
+    <div class="tapbar"><i id="tapfill"></i></div>
+    <div id="streak" hidden></div>
   </div>
 
-  <div class="card dark adtab" data-adsbtn>
+<div class="card dark adtab" data-adsbtn>
     <div class="adrow">
       <div class="art">🎬</div>
       <div style="flex:1;min-width:0">
@@ -899,6 +894,60 @@ if(S&&S===DEMO){
 }
 render();
 logos();
+})();
+</script>
+<style>
+#tapcard{text-align:center}
+#tapcoin{width:190px;height:190px;margin:14px auto;border-radius:50%;padding:12px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;background:linear-gradient(#ffdd63,#ffae24);box-shadow:0 10px 0 #b97800,0 18px 26px rgba(60,30,140,.3);position:relative}
+#tapcoin img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#000;pointer-events:none}
+#tapcoin:active{transform:translateY(7px);box-shadow:0 3px 0 #b97800}
+#tapcoin.full{filter:grayscale(1);opacity:.6}
+.taptop{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;margin-top:14px}
+.tapbar{height:14px;border-radius:99px;background:#e6e0ff;overflow:hidden;margin-top:8px}
+.tapbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#55e98a,#20b956)}
+.tapfx{position:absolute;font-weight:900;color:#5b30d9;pointer-events:none;animation:tapfx .7s ease-out forwards}
+@keyframes tapfx{to{transform:translateY(-60px);opacity:0}}
+</style>
+<script>
+(function(){
+  const coin=document.getElementById('tapcoin');
+  let pend=0,fly=0,timer=null;
+  const info=()=>(typeof S!=='undefined'&&S&&S.tap)||{done:0,max:500};
+  const total=()=>Math.min(info().max,info().done+fly+pend);
+  function paint(){
+    const t=info(),n=total(),full=n>=t.max;
+    document.getElementById('tapcnt').textContent=n+' / '+t.max;
+    document.getElementById('tapfill').style.width=(n/t.max*100)+'%';
+    document.getElementById('tapsub').textContent=full?'5 $NOT COIN earned. Come back tomorrow!':'Every tap = 0.01 $NOT COIN';
+    coin.classList.toggle('full',full);
+  }
+  async function flush(){
+    clearTimeout(timer);
+    if(fly||!pend)return;
+    fly=Math.min(50,pend);pend-=fly;
+    const r=await api('/api/tap',{taps:fly});
+    fly=0;
+    if(!r.ok){pend=0;toast(r.error||'Error')}
+    paint();
+    if(pend)timer=setTimeout(flush,800);
+  }
+  coin.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if(!e.isTrusted)return;
+    if(!INIT||!S){toast('Open this app from the bot to tap.');return}
+    if(total()>=info().max)return;
+    pend++;
+    const b=coin.getBoundingClientRect(),f=document.createElement('span');
+    f.className='tapfx';f.textContent='+0.01';
+    f.style.left=(e.clientX-b.left-14)+'px';f.style.top=(e.clientY-b.top-20)+'px';
+    coin.appendChild(f);setTimeout(()=>f.remove(),700);
+    try{Telegram.WebApp.HapticFeedback.impactOccurred('light')}catch(x){}
+    paint();
+    clearTimeout(timer);
+    if(pend>=20)flush();else timer=setTimeout(flush,1000);
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+  setInterval(paint,1000);
 })();
 </script>
 </body>
