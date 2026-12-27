@@ -110,7 +110,7 @@ if (!BOT_TOKEN || !DATABASE_URL || !ADMIN_USERNAME || !ADMIN_PASSWORD || !ADMIN_
 const WEBHOOK_SECRET = crypto.createHash('sha256').update('wh' + BOT_TOKEN).digest('hex').slice(0, 32);
 
 // ---------- MONEY (NOT) ----------
-const COIN = 'NOT';
+const COIN = '$NOT COIN';
 const U = 1e9; // 1 NOT = 1e9 units (jetton decimals)
 const toMicro = x => Math.round(Number(x) * U);
 const fromMicro = m => Math.round(Number(m) || 0) / U;
@@ -162,7 +162,7 @@ const WELCOME_TEXT = '🪙 <b>Welcome to $NOT COIN</b>\n\n' +
     '📺 Watch Ads &amp; Earn\n' +
     '🎯 Complete Tasks\n' +
     '👥 Invite Friends &amp; Earn More\n\n' +
-    '🚀 Watch. Earn. Withdraw NOT!';
+    '🚀 Watch. Earn. Withdraw $NOT COIN!';
 
 // ---------- POSTGRES ----------
 const pool = new Pool({
@@ -772,6 +772,13 @@ app.post('/api/me', auth, wrap(async (req, res) => {
     res.json({ ok: true, data: await userView(u) });
 }));
 
+// Har channel ka alag status (tick dikhane ke liye; kuch save nahi hota)
+app.post('/api/join-status', auth, wrap(async (req, res) => {
+    if (!rl('js:' + req.user.id, 20, 60000)) return res.json({ ok: false, error: 'Please wait a moment.' });
+    const [a, b] = await Promise.all(VERIFY_CHANNELS.map(c => isMember(c.id, req.user.id)));
+    res.json({ ok: true, joined: { ch1: a === true, ch3: b === true } });
+}));
+
 app.post('/api/verify', auth, wrap(async (req, res) => {
     const u = req.user;
     const r = await checkVerifyChannels(u.id);
@@ -1110,8 +1117,8 @@ async function verifyTx(reqId, hash) {
         const master = tonRaw(NOT_MASTER), to = tonRaw(w.address);
         const t = (ev.actions || []).filter(a => a.type === 'JettonTransfer' && a.status === 'ok').map(a => a.JettonTransfer)
             .find(x => x && x.jetton && x.jetton.address === master && x.recipient && x.recipient.address === to);
-        if (!check(!!t, 'NOT coin transfer, receiver wallet sahi')) return done();
-        check(BigInt(t.amount) === BigInt(w.amount), 'Amount ' + fmtD(w.amount) + ' NOT');
+        if (!check(!!t, '$NOT COIN transfer, receiver wallet sahi')) return done();
+        check(BigInt(t.amount) === BigInt(w.amount), 'Amount ' + fmtD(w.amount) + ' $NOT COIN');
         if (PAY_FROM) check(!!t.sender && t.sender.address === PAY_FROM, 'Sender aap ka wallet');
         check(Number(ev.timestamp) * 1000 >= Number(w.created_at) - 60000, 'Payment request ke baad ki hai');
     } catch (e) { check(false, 'TON API error, dobara try karo: ' + e.message); }
@@ -1138,7 +1145,7 @@ function cardSvg(d, logo) {
     const tick = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><path d="M${x - r / 2} ${y}l${r / 3} ${r / 3}l${r * .65} ${-r * .65}" fill="none" stroke="#fff" stroke-width="${r / 4.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
     const img = (x, y, s) => logo ? `<image x="${x}" y="${y}" width="${s}" height="${s}" href="${logo}" xlink:href="${logo}"/>` : '';
     const two = s => [s.slice(0, Math.ceil(s.length / 2)), s.slice(Math.ceil(s.length / 2))];
-    const rows = [['Username', d.uname], ['User ID', d.userId], ['Amount', d.amount + ' NOT'], ['Coin', 'Notcoin (TON)'], ['Wallet Address', d.address], ['Transaction Hash', d.tx], ['Status', '']];
+    const rows = [['Username', d.uname], ['User ID', d.userId], ['Amount', d.amount + ' $NOT COIN'], ['Coin', '$NOT COIN (TON)'], ['Wallet Address', d.address], ['Transaction Hash', d.tx], ['Status', '']];
     const table = rows.map(([k, v], i) => {
         const y = 320 + i * 100;
         let s = (i ? `<path d="M65 ${y}H959" stroke="#ddd" stroke-width="2"/>` : '') + T(80, y + 60, k + ':', 27);
@@ -1150,7 +1157,7 @@ function cardSvg(d, logo) {
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1536" viewBox="0 0 1024 1536">
 <rect width="1024" height="1536" fill="#f5f5f5"/>
 <rect x="30" y="30" width="964" height="250" rx="36" fill="#111"/><path d="M880 280L994 140V244Q994 280 958 280Z" fill="#f3ba2f"/>
-${img(75, 55, 130)}${T(140, 220, 'Notcoin', 34, '#f3ba2f', 'text-anchor="middle"')}${T(140, 252, 'TON CHAIN', 20, '#f3ba2f', 'text-anchor="middle"')}
+${img(75, 55, 130)}${T(140, 220, '$NOT COIN', 30, '#f3ba2f', 'text-anchor="middle"')}${T(140, 252, 'TON CHAIN', 20, '#f3ba2f', 'text-anchor="middle"')}
 <path d="M265 70V240" stroke="#f3ba2f" stroke-width="3"/>${tick(355, 155, 52, '#22b33a')}
 ${T(430, 135, 'Withdrawal Payment', 40, '#fff')}${T(430, 215, 'Successful', 72, '#4ade50')}
 <rect x="45" y="310" width="934" height="720" rx="30" fill="#fff" stroke="#e0b341" stroke-width="3"/>
@@ -1159,7 +1166,7 @@ ${T(430, 135, 'Withdrawal Payment', 40, '#fff')}${T(430, 215, 'Successful', 72, 
 ${T(90, 1125, 'Blockchain Explorer', 36)}${T(934, 1125, 'Tonviewer', 36, '#111', 'text-anchor="end"')}
 <rect x="75" y="1165" width="874" height="100" rx="22" fill="#16902c"/>${T(512, 1227, 'View Transaction on Tonviewer ↗', 34, '#fff', 'text-anchor="middle"')}
 <rect x="30" y="1325" width="964" height="181" rx="36" fill="#111"/><path d="M30 1360Q250 1300 520 1325H66Z" fill="#f3ba2f"/>
-${T(80, 1420, 'Notcoin', 46, '#f3ba2f')}${T(80, 1458, 'TON CHAIN', 24, '#fff')}<path d="M305 1370V1470" stroke="#f3ba2f" stroke-width="3"/>
+${T(80, 1420, '$NOT COIN', 32, '#f3ba2f')}${T(80, 1458, 'TON CHAIN', 24, '#fff')}<path d="M305 1370V1470" stroke="#f3ba2f" stroke-width="3"/>
 ${T(340, 1428, 'Fast • Secure • Verifiable', 28, '#fff')}${img(830, 1350, 130)}
 </svg>`;
 }
@@ -1186,7 +1193,7 @@ async function postProof(reqId) {
             '',
             `👤 <b>Username:</b> ${esc(w.username)}`,
             `🆔 <b>User ID:</b> <code>${esc(w.user_id)}</code>`,
-            `💰 <b>Amount:</b> ${fmtD(w.amount)} NOT (TON)`,
+            `💰 <b>Amount:</b> ${fmtD(w.amount)} $NOT COIN (TON)`,
             '',
             `💼 <b>Wallet Address:</b> <code>${esc(w.address)}</code>`,
             '',
