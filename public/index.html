@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>$NOT COIN</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src='//libtl.com/sdk.js' data-zone='12578641' data-sdk='show_12578641'></script>
+<script src='//libtl.com/sdk.js' data-zone='12587107' data-sdk='show_12587107'></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,700;0,800;0,900;1,800;1,900&display=swap">
 <style>
@@ -708,13 +708,13 @@ const unlimited=()=>run(async()=>{
   if(adToken){const r=await api('/api/ad/claim',{token:adToken});
     if(fail(r)){if(/expired|invalid|full ad|too early/i.test(r.error))adToken=null;return}
     adToken=null;return toast('Reward claimed!')}
-  if(typeof show_12578641!=='function')return toast('Ad is not ready. Try again shortly.');
+  if(typeof show_12587107!=='function')return toast('Ad is not ready. Try again shortly.');
   const st=await api('/api/ad/start');if(fail(st))return;
   // Reward only if the ad is completed after at least 15 seconds, without leaving early
   const t0=Date.now();let leftEarly=false,done=true;
   const onHide=()=>{if(document.hidden&&Date.now()-t0<15000)leftEarly=true};
   document.addEventListener('visibilitychange',onHide);
-  try{await show_12578641()}catch(e){done=false}
+  try{await show_12587107()}catch(e){done=false}
   document.removeEventListener('visibilitychange',onHide);
   if(!done||leftEarly||Date.now()-t0<15000){retryIdx=adIdx;adIdx=-1;return toast('Ad not completed. Tap Open Again and watch for 15 seconds.')}
   retryIdx=-1;adToken=st.token;toast('Ad watched. Tap Claim reward.');
@@ -798,12 +798,12 @@ $('verify').onclick=async()=>{const r=await api('/api/verify');if(!blocked&&!fai
 /* ===== Navigation ===== */
 let lastAutoAd=Date.now()-90000;
 function autoAd(id){
-  if(id==='earn'||busy||adToken||Date.now()-lastAutoAd<120000||typeof show_12578641!=='function')return;
+  if(id==='earn'||busy||adToken||Date.now()-lastAutoAd<120000||typeof show_12587107!=='function')return;
   lastAutoAd=Date.now();
-  try{const p=show_12578641('pop');if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  try{const p=show_12587107('pop');if(p&&p.catch)p.catch(()=>{})}catch(e){}
 }
 addEventListener('load',()=>{try{
-  if(typeof show_12578641==='function')show_12578641({type:'inApp',inAppSettings:{frequency:2,capping:0.1,interval:30,timeout:5,everyPage:false}});
+  if(typeof show_12587107==='function')show_12587107({type:'inApp',inAppSettings:{frequency:2,capping:0.1,interval:30,timeout:5,everyPage:false}});
 }catch(e){}});
 function go(id){
   autoAd(id);
