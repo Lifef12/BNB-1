@@ -404,10 +404,17 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
     <div class="tpanel" data-panel="daily">
       <div class="card" id="ytb">
   <b style="font-size:18px">📺 YouTube Bounty</b>
-  <p style="margin:8px 0;font-size:13px;line-height:1.5">Upload a YouTube video about $NOT COIN and send us the link.<br>• Your channel needs at least <b>1,000 subscribers</b><br>• Your video needs at least <b>300 views</b><br>• Reward: <b>100 to 1,000 $NOT COIN</b> after admin review</p>
+  <p style="margin:8px 0;font-size:13px;line-height:1.5">Upload a YouTube video about $NOT COIN and send us the link.<br>• Your channel needs at least <b>1,000 subscribers</b><br>• Your video needs at least <b>300 views</b><br>• Reward: <b>100 to 2,000 $NOT COIN</b> after admin review</p>
   <input id="ytb-url" type="url" placeholder="https://youtu.be/..." autocomplete="off" style="width:100%;box-sizing:border-box;padding:13px;border-radius:16px;border:3px solid #d8d0ff;font:700 14px inherit">
-  <div id="ytb-send" role="button" style="margin-top:10px;padding:13px;border-radius:18px;text-align:center;font-weight:900;color:#fff;background:linear-gradient(#55e98a,#20b956);box-shadow:0 6px 0 #168c41;cursor:pointer">SUBMIT VIDEO</div>
+  <div id="ytb-send" role="button" class="bsend">SUBMIT VIDEO</div>
   <div id="ytb-list" style="margin-top:14px;font-size:13px;font-weight:800"></div>
+</div>
+      <div class="card" id="tgb">
+  <b style="font-size:18px">✈️ Telegram Bounty</b>
+  <p style="margin:8px 0;font-size:13px;line-height:1.5">Post about $NOT COIN in your public Telegram channel and send us the post link.<br>• Your channel needs at least <b>1,000 subscribers</b><br>• Reward: <b>100 to 2,000 $NOT COIN</b> after admin review</p>
+  <input id="tgb-url" type="url" placeholder="https://t.me/yourchannel/12" autocomplete="off" style="width:100%;box-sizing:border-box;padding:13px;border-radius:16px;border:3px solid #d8d0ff;font:700 14px inherit">
+  <div id="tgb-send" role="button" class="bsend">SUBMIT POST</div>
+  <div id="tgb-list" style="margin-top:14px;font-size:13px;font-weight:800"></div>
 </div>
     
       <div class="task">
@@ -1030,29 +1037,42 @@ logos();
   setInterval(paint,1000);
 })();
 </script>
+<style>
+.bsend{width:max-content;min-width:160px;margin:10px auto 0;padding:9px 22px;border-radius:14px;text-align:center;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(#55e98a,#20b956);box-shadow:0 4px 0 #168c41;cursor:pointer}
+.bsend:active{transform:translateY(3px);box-shadow:none}
+.brow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;word-break:break-all}
+.bst{flex:none;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:900;color:#fff;background:#e2a100}
+.bst.APPROVED{background:#1f9d57}.bst.REJECTED{background:#e0455f}
+</style>
 <script>
 (function(){
   const $i=id=>document.getElementById(id);
-  let sending=false;
-  $i('ytb-send').addEventListener('click',async()=>{
-    const url=$i('ytb-url').value.trim();
+  let sending=false,last='';
+  ['ytb','tgb'].forEach(k=>$i(k+'-send').addEventListener('click',async()=>{
+    const url=$i(k+'-url').value.trim();
     if(sending)return;
-    if(!url)return toast('Paste your YouTube video link.');
+    if(!url)return toast('Paste your link.');
     sending=true;
-    const r=await api('/api/bounty/submit',{url:url});
+    const r=await api('/api/bounty/submit',{url:url,type:k==='tgb'?'tg':'yt'});
     sending=false;
     if(!r.ok)return toast(r.error||'Error');
-    $i('ytb-url').value='';
-    toast('Submitted! Waiting for admin review.');
+    $i(k+'-url').value='';
+    toast('Submitted! Status: Pending');
     paint();
-  });
+  }));
   function paint(){
-    const list=(typeof S!=='undefined'&&S&&S.bounty)||[];
-    $i('ytb-list').textContent='';
+    const list=(typeof S!=='undefined'&&S&&S.bounty)||[],now=JSON.stringify(list);
+    if(now===last)return;
+    last=now;
+    ['ytb','tgb'].forEach(k=>$i(k+'-list').textContent='');
     list.forEach(b=>{
-      const d=document.createElement('div');
-      d.textContent=b.video+' · '+(b.status==='APPROVED'?'✅ +'+b.reward+' $NOT COIN':b.status==='REJECTED'?'❌ Rejected':'⏳ Pending');
-      $i('ytb-list').appendChild(d);
+      const isTg=b.video.startsWith('tg:'),row=document.createElement('div'),name=document.createElement('span'),st=document.createElement('span');
+      row.className='brow';
+      name.textContent=isTg?b.video.slice(3):b.video;
+      st.className='bst '+b.status;
+      st.textContent=b.status==='APPROVED'?'Approved +'+b.reward+' $NOT COIN':b.status==='REJECTED'?'Rejected':'Pending';
+      row.append(name,st);
+      $i(isTg?'tgb-list':'ytb-list').appendChild(row);
     });
   }
   setInterval(paint,1000);
