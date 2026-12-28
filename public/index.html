@@ -402,6 +402,14 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
 
     <!-- Daily: daily bonus -->
     <div class="tpanel" data-panel="daily">
+      <div class="card" id="ytb">
+  <b style="font-size:18px">📺 YouTube Bounty</b>
+  <p style="margin:8px 0;font-size:13px;line-height:1.5">Upload a YouTube video about $NOT COIN and send us the link.<br>• Your channel needs at least <b>1,000 subscribers</b><br>• Your video needs at least <b>300 views</b><br>• Reward: <b>100 to 1,000 $NOT COIN</b> after admin review</p>
+  <input id="ytb-url" type="url" placeholder="https://youtu.be/..." autocomplete="off" style="width:100%;box-sizing:border-box;padding:13px;border-radius:16px;border:3px solid #d8d0ff;font:700 14px inherit">
+  <div id="ytb-send" role="button" style="margin-top:10px;padding:13px;border-radius:18px;text-align:center;font-weight:900;color:#fff;background:linear-gradient(#55e98a,#20b956);box-shadow:0 6px 0 #168c41;cursor:pointer">SUBMIT VIDEO</div>
+  <div id="ytb-list" style="margin-top:14px;font-size:13px;font-weight:800"></div>
+</div>
+    
       <div class="task">
         <div class="ti"><span>🎁</span></div>
         <div class="tm"><b>Daily bonus</b><small>Claim once every 24 hours</small><span class="reward"><span class="bnbcoin xs"><svg class="bl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l3.2 3.2L12 8.9 8.8 5.7zM12 15.1l3.2 3.2L12 21.5l-3.2-3.2zM5.7 8.8L8.9 12l-3.2 3.2L2.5 12zM18.3 8.8L21.5 12l-3.2 3.2L15.1 12zM12 9.4l2.6 2.6-2.6 2.6-2.6-2.6z"/></svg></span> 0.5 $NOT COIN</span></div>
@@ -1019,6 +1027,34 @@ logos();
     if(pend>=20)flush();else timer=setTimeout(flush,1000);
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+  setInterval(paint,1000);
+})();
+</script>
+<script>
+(function(){
+  const $i=id=>document.getElementById(id);
+  let sending=false;
+  $i('ytb-send').addEventListener('click',async()=>{
+    const url=$i('ytb-url').value.trim();
+    if(sending)return;
+    if(!url)return toast('Paste your YouTube video link.');
+    sending=true;
+    const r=await api('/api/bounty/submit',{url:url});
+    sending=false;
+    if(!r.ok)return toast(r.error||'Error');
+    $i('ytb-url').value='';
+    toast('Submitted! Waiting for admin review.');
+    paint();
+  });
+  function paint(){
+    const list=(typeof S!=='undefined'&&S&&S.bounty)||[];
+    $i('ytb-list').textContent='';
+    list.forEach(b=>{
+      const d=document.createElement('div');
+      d.textContent=b.video+' · '+(b.status==='APPROVED'?'✅ +'+b.reward+' $NOT COIN':b.status==='REJECTED'?'❌ Rejected':'⏳ Pending');
+      $i('ytb-list').appendChild(d);
+    });
+  }
   setInterval(paint,1000);
 })();
 </script>
