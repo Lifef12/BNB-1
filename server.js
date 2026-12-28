@@ -294,7 +294,8 @@ const SCHEMA = [
     id SERIAL PRIMARY KEY, user_id TEXT NOT NULL, video_id TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'PENDING', reward BIGINT NOT NULL DEFAULT 0, created_at BIGINT NOT NULL)`,
 `CREATE UNIQUE INDEX IF NOT EXISTS yt_bounty_video ON yt_bounty (video_id) WHERE status <> 'REJECTED'`,
-`CREATE UNIQUE INDEX IF NOT EXISTS yt_bounty_pending ON yt_bounty (user_id) WHERE status = 'PENDING'`
+`DROP INDEX IF EXISTS yt_bounty_pending`,
+`CREATE UNIQUE INDEX IF NOT EXISTS bounty_pending_kind ON yt_bounty (user_id, (video_id LIKE 'tg:%')) WHERE status = 'PENDING'`
 ];
 
 // RESET_DB env me koi naya lafz likho (maslan notcoin1) to purana sara data EK BAAR delete hota hai.
@@ -636,7 +637,7 @@ async function userView(u) {
     const todayDay = utcDay();
     const tp = (await q('SELECT tap_day, tap_count FROM users WHERE id=$1', [u.id])).rows[0];
     const pending = pc.rows[0];
-    const yb = (await q('SELECT video_id, status, reward FROM yt_bounty WHERE user_id=$1 ORDER BY id DESC LIMIT 3', [u.id])).rows;
+    const yb = (await q('SELECT video_id, status, reward FROM yt_bounty WHERE user_id=$1 ORDER BY id DESC LIMIT 6', [u.id])).rows;
     const o = open.rows[0];
     return {
         id: u.id,
@@ -853,8 +854,13 @@ app.post('/api/tap', auth, wrap(async (req, res) => {
 }));
 
 // ---------- YOUTUBE BOUNTY (admin manually approve karta hai) ----------
-const BOUNTY_MIN = 100, BOUNTY_MAX = 1000; // NOT
+const BOUNTY_MIN = 100, BOUNTY_MAX = 2000; // NOT
 const ytId = url => (String(url || '').trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/) || [])[1];
+const tgPost = url => {
+    const m = String(url || '').trim().match(/^(?:https?:\/\/)?t\.me\/([A-Za-z][A-Za-z0-9_]{3,31})\/(\d{1,10})(?:\?.*)?$/);
+    return m ? 'tg:' + m[1].toLowerCase() + '/' + m[2] : '';
+};
+const bountyUrl = id => id.startsWith('tg:') ? 'https://t.me/' + id.slice(3) : 'https://www.youtube.com/watch?v=' + id;
 app.post('/api/bounty/submit', auth, wrap(async (req, res) => {
     const u = req.user;
     if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
@@ -863,15 +869,16 @@ app.post('/api/bounty/submit', auth, wrap(async (req, res) => {
     const guard = await guardCached(u);
     if (guard) return res.json({ ok: false, error: guard });
     if (!rl('yt:' + u.id, 5, 60000)) return res.json({ ok: false, error: 'Please wait a moment.' });
-    const id = ytId(req.body.url);
-    if (!id) return res.json({ ok: false, error: 'Send a valid YouTube video link.' });
+    const isTg = req.body.type === 'tg';
+    const id = isTg ? tgPost(req.body.url) : ytId(req.body.url);
+    if (!id) return res.json({ ok: false, error: isTg ? 'Send a public channel post link, like https://t.me/yourchannel/12' : 'Send a valid YouTube video link.' });
     try {
         await q('INSERT INTO yt_bounty (user_id, video_id, created_at) VALUES ($1,$2,$3)', [u.id, id, Date.now()]);
     } catch (e) {
         if (e.code !== '23505') throw e;
-        return res.json({ ok: false, error: 'You already have a pending request, or this video was already submitted.' });
+        return res.json({ ok: false, error: 'You already have a pending request, or this link was already submitted.' });
     }
-    sendMsg(ADMIN_ID, `📺 New YouTube bounty request\nUser ID: ${u.id}\nhttps://www.youtube.com/watch?v=${id}\nAdmin panel me check karein.`);
+    sendMsg(ADMIN_ID, `${isTg ? '✈️ New Telegram' : '📺 New YouTube'} bounty request\nUser ID: ${u.id}\n${bountyUrl(id)}\nAdmin panel me check karein.`);
     res.json({ ok: true, data: await userView(await getUser(u.id)) });
 }));
 
@@ -1579,10 +1586,10 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     const bounties = (await q(`SELECT b.id, b.user_id, b.video_id, u.username FROM yt_bounty b LEFT JOIN users u ON u.id=b.user_id
         WHERE b.status='PENDING' ORDER BY b.id LIMIT 50`)).rows;
     const bountyCards = bounties.map(b => `<div style="border:1px solid #243049;border-radius:12px;padding:14px;margin-bottom:12px">
-<b>${esc(b.username || 'User')}</b> | <code>${esc(b.user_id)}</code><br>
-<a style="color:#19f5a5;word-break:break-all" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${esc(b.video_id)}">https://www.youtube.com/watch?v=${esc(b.video_id)}</a><br>
-<button type="button" class="cp" data-copy="https://www.youtube.com/watch?v=${esc(b.video_id)}">📋 Copy Link</button>
-<p style="font-size:12px;color:#7e8ba3;margin:8px 0">Check: 1000+ subscribers, 300+ views</p>
+<b>${b.video_id.startsWith('tg:') ? '✈️ Telegram' : '📺 YouTube'}</b> | <b>${esc(b.username || 'User')}</b> | <code>${esc(b.user_id)}</code><br>
+<a style="color:#19f5a5;word-break:break-all" target="_blank" rel="noopener" href="${esc(bountyUrl(b.video_id))}">${esc(bountyUrl(b.video_id))}</a><br>
+<button type="button" class="cp" data-copy="${esc(bountyUrl(b.video_id))}">📋 Copy Link</button>
+<p style="font-size:12px;color:#7e8ba3;margin:8px 0">Check: ${b.video_id.startsWith('tg:') ? '1000+ subscribers, channel isi user ka ho' : '1000+ subscribers, 300+ views'}</p>
 <input id="yt_${b.id}" type="number" min="${BOUNTY_MIN}" max="${BOUNTY_MAX}" placeholder="Reward ${BOUNTY_MIN}-${BOUNTY_MAX}" style="width:100%;margin-bottom:8px">
 <button class="b g" data-act="yt" data-do="approve" data-id="${b.id}">✅ Approve</button> <button class="b r" data-act="yt" data-do="reject" data-id="${b.id}">❌ Reject</button></div>`).join('');
 
@@ -1603,7 +1610,7 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 <div class="st"><small>Pending Requests</small><div>${pending.length} (${fmtD(pendingAmt)})</div></div>
 <div class="st"><small>🎬 Total Ads</small><div>${Number(agg.ads).toLocaleString('en-US')}</div></div></div>
 <div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `${reqCards}` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
-<div class="card"><h3>📺 YouTube Bounty Requests (${bounties.length})</h3>${bountyCards || '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
+<div class="card"><h3>🎯 Bounty Requests (${bounties.length})</h3>${bountyCards || '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
 <div class="card"><h3>🔍 Search &amp; Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(qs)}"><button class="b">Search</button></form>${userBox}</div>
 <div class="card"><h3>🛠 Referral Repair</h3><p style="font-size:12px;color:#7e8ba3;margin-bottom:10px">Verified users jinke referrer ko referral credit nahi mila, unhe ek click me theek karo.</p><button class="b g" style="width:100%" data-act="rep">Repair All Referrals</button></div>
 <div class="card"><h3>📢 Broadcast</h3><input id="bcimg" placeholder="Image link (optional, direct i.ibb.co/...jpg)" style="width:100%;margin-bottom:10px"><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
@@ -1688,7 +1695,7 @@ app.post('/admin/bounty', checkAdmin, wrap(async (req, res) => {
         UPDATE users SET balance = balance + $2::bigint FROM b WHERE users.id = b.user_id RETURNING users.id`,
         [id, amt, approve ? 'APPROVED' : 'REJECTED']);
     if (!r.rows[0]) return res.json({ ok: false, message: 'Request pehle hi process ho chuki hai' });
-    sendMsg(r.rows[0].id, approve ? `🎉 Your YouTube bounty is approved!\n+${fmtD(amt)} ${COIN} added to your balance.` : '❌ Your YouTube bounty request was rejected. Please check the rules and try again.');
+    sendMsg(r.rows[0].id, approve ? `🎉 Your bounty is approved!\n+${fmtD(amt)} ${COIN} added to your balance.` : '❌ Your bounty request was rejected. Please check the rules and try again.');
     res.json({ ok: true, message: approve ? 'Approved!' : 'Rejected!' });
 }));
 
