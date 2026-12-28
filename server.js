@@ -134,7 +134,7 @@ const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AD_NEXT_MIN_MS = 2000;
 // false = adhoora ad 15s ke baad khud khatam hota hai, naya Open ho sakta hai (HTML me SDK fail hone par user lock nahi hota)
 const AD_STRICT_CLAIM_FIRST = false;
-const MONETAG_ZONE_ID = String(process.env.MONETAG_ZONE_ID || '12578641');
+const MONETAG_ZONE_ID = String(process.env.MONETAG_ZONE_ID || '12587107');
 const MONETAG_POSTBACK_SECRET = String(process.env.MONETAG_POSTBACK_SECRET || '');
 const MONETAG_REQUIRE_POSTBACK = String(process.env.MONETAG_REQUIRE_POSTBACK || 'false') === 'true';
 
