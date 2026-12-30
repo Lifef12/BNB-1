@@ -330,7 +330,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
   </div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
     <button class="b-green" data-tab="profile" style="padding:16px 8px">💼 Withdraw</button>
-    <button class="b-white" data-go="ads" style="padding:16px 8px">✦ Earn more</button>
+    <button class="b-white" data-go="ads" style="padding:16px 8px">🎁 Earn More</button>
   </div>
 
   <div class="card">
@@ -1232,5 +1232,152 @@ logos();
     if(/copied/i.test(m))return show('🔗','Link Copied!','','Your referral link has been copied. Share it with friends and earn rewards.');
     show('ℹ️','Notice','',m);
   };
+})();
+</script>
+<style id="wood-theme">
+:root{--ink:#4a2c12;--mu:#80603c;--lav:#9fd3e8}
+body{color:#4a2c12;background:linear-gradient(#9fd3e8,#d9efc4 35%,#6fa83f) fixed}
+.snow{display:none}
+.topbar,.board,.vault,nav,.card.dark{background:repeating-linear-gradient(0deg,transparent 0 22px,#0003 22px 24px),repeating-linear-gradient(90deg,#8a5a2b 0 14px,#946231 14px 31px,#825326 31px 40px)!important;border:3px solid #4a2c12!important;box-shadow:inset 0 2px 0 #fff4,0 6px 0 #0004!important;color:#fff}
+.topbar{margin:8px 8px 0;border-radius:12px;padding:12px}
+.card,.task,.adcard,.cats,.mbox{background:#fbeccb!important;border:3px solid #8a5a2b!important;border-radius:12px!important;box-shadow:0 5px 0 #0003!important}
+.card.dark{background:repeating-linear-gradient(90deg,#6e431d 0 18px,#754a22 18px 36px)!important}
+.card.dark p,.card.dark small,.board p,.board small{color:#ffe9bd!important}
+.card:not(.dark) b,.card h2,.tm b,.info b{color:#4a2c12}
+.board h2,.wordmark .bigc{color:#fff;text-shadow:0 3px 0 #4a2c12}
+.wordmark .bigc{margin:0 auto;padding:14px;background:#6e431d;border:3px solid #4a2c12;border-radius:40px 8px}
+button,.bsend{border:3px solid #4a2c12!important;border-radius:10px!important;background:#4f8f2f!important;color:#fff!important;box-shadow:0 5px 0 #4a2c12!important;text-shadow:0 1px 1px #0008!important}
+.b-yel,.cats button.on{background:#d98a1f!important}
+.b-white,.cats button{background:#e8c48a!important;color:#4a2c12!important;text-shadow:none!important}
+.cats button.on{background:#8a5a2b!important;color:#fff!important}
+.b-red{background:#b3402e!important}
+button:disabled,.task button:disabled{background:#a99a85!important}
+button:active:not(:disabled),button.pressed:not(:disabled){box-shadow:0 1px 0 #4a2c12!important}
+input{background:#fff8e6!important;border:2px solid #8a5a2b!important;border-radius:10px!important;color:#4a2c12}
+.sticker,.reward{background:#e8c48a!important;color:#4a2c12!important;box-shadow:0 3px 0 #4a2c12!important}
+.ti,.art,.av{background:#8a5a2b!important;border-radius:12px!important;box-shadow:0 4px 0 #4a2c12!important}
+.ti.yt{background:#b3402e!important}
+.chip,.step,.linkbox,.prog{background:#0004!important;border-color:#e8c48a!important;color:#fff}
+.tapbar,.board .bar{background:#0003}.tapbar i,.bar i{background:#6fb53f}
+.ring{background:conic-gradient(#ffc93c var(--pct,0%),#0005 0)}
+#tapcoin{background:#8a5a2b!important;border:4px solid #4a2c12;box-shadow:0 8px 0 #4a2c12!important}
+.tapfx{color:#4a2c12}
+nav{gap:6px;padding:8px!important;border-radius:14px!important}
+nav .ni{background:#e8c48a!important;color:#4a2c12!important;text-shadow:none!important;padding:7px 2px!important}
+nav .ni.on{background:#b3402e!important;color:#fff!important;transform:translateY(-5px)!important}
+nav .ni.on svg{filter:none}
+nav .mid{background:#4f8f2f!important}
+#gate,#spl{background:linear-gradient(#9fd3e8,#d9efc4 45%,#6fa83f)!important;color:#4a2c12}
+#spl::before,#spl::after,.sp-globe,.sp-ring{display:none}
+#spl h1,#spl h1 span,.sp-pct,.sp-msg{color:#4a2c12!important}
+.sp-bar i{background-image:linear-gradient(#8a5a2b,#4a2c12)!important;background-color:#fbeccb!important}
+#toast{background:#4a2c12!important;color:#fff!important}
+.wordmark .bigc,.wordmark .bigc *,.vbal{text-shadow:0 3px 0 #2b1607!important}
+.trend{background:#6e431d!important;border-color:#4a2c12!important}
+nav .mid .wand{background:#8a5a2b!important;border-color:#fbeccb!important;box-shadow:0 5px 0 #4a2c12!important}
+.ring{box-shadow:inset 0 0 0 6px #8a5a2b!important}
+html body #home #bal{color:#fff!important;text-shadow:0 3px 0 #2b1607!important;-webkit-text-stroke:0!important;-webkit-text-fill-color:#fff!important;background:none!important;filter:none!important;animation:none!important}
+</style>
+
+<style>
+.trow .hbtn{flex:none;width:38px;height:38px;padding:0!important;font-size:18px;display:grid;place-items:center}
+.topbar{z-index:20!important}
+#umenu{position:absolute;left:10px;right:10px;top:calc(100% + 8px);max-width:300px;max-height:65vh;overflow:auto;padding:10px;background:#fbeccb;border:3px solid #4a2c12;border-radius:14px;box-shadow:0 8px 0 #0004;display:flex;flex-direction:column;gap:9px;color:#4a2c12}
+#umenu .ubal,#umenu .uprof{padding:10px;border-radius:10px;background:#e8c48a;text-align:center;font-weight:900;word-break:break-all}
+#umenu button{width:100%;text-align:left;padding:10px 14px}
+</style>
+<script>
+(function(){
+  const top=document.querySelector('.topbar'),row=top.querySelector('.trow'),SUPPORT='https://t.me/AlexMorgan1101';
+  const make=(label,text)=>{const b=document.createElement('button');b.type='button';b.className='hbtn';b.setAttribute('aria-label',label);b.textContent=text;return b};
+
+  /* button sounds */
+  let on=true,ac;try{on=localStorage.getItem('snd')!=='0'}catch(e){}
+  const snd=make('Button sounds',on?'🔊':'🔇');
+  function beep(){if(!on)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=520;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.09)}catch(e){}}
+  document.addEventListener('pointerdown',e=>{if(e.target.closest('button,[role=button],.adtab'))beep()},true);
+  snd.onclick=()=>{on=!on;snd.textContent=on?'🔊':'🔇';try{localStorage.setItem('snd',on?'1':'0')}catch(e){}beep()};
+
+  /* three dot menu */
+  const dots=make('Menu','⋮'),menu=document.createElement('div');menu.id='umenu';menu.hidden=true;
+  row.querySelector('.me').append(dots);row.insertBefore(snd,row.querySelector('.chip'));top.append(menu);
+  const q=s=>document.querySelector(s),tab=n=>q('nav [data-tab="'+n+'"]').click();
+  const add=(cls,text,fn)=>{const el=document.createElement(fn?'button':'div');if(fn){el.type='button';el.onclick=()=>{menu.hidden=true;fn()}}el.className=cls;el.textContent=text;menu.append(el);return el};
+  const bal=add('ubal','');
+  add('','💰 Withdraw',()=>tab('profile'));
+  let prof;
+  const pbtn=add('','👤 Profile',()=>{});
+  pbtn.onclick=()=>{prof.hidden=!prof.hidden};
+  prof=add('uprof','');prof.hidden=true;
+  add('','📋 Tasks',()=>{tab('earn');q('[data-cat="social"]').click()});
+  add('','🎬 Ads',()=>{tab('earn');q('[data-cat="ads"]').click()});
+  add('','👥 Refer friends',()=>tab('team'));
+  add('','🎧 Customer Support',()=>{const t=window.Telegram&&Telegram.WebApp;if(t&&t.initData&&t.openTelegramLink)t.openTelegramLink(SUPPORT);else window.open(SUPPORT,'_blank')});
+  dots.onclick=e=>{e.stopPropagation();bal.textContent='Balance: '+q('#wbal').textContent;prof.textContent=q('#hname').textContent+' · Referrals: '+q('#refs-total').textContent;prof.hidden=true;menu.hidden=!menu.hidden};
+  document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true});
+})();
+</script>
+<style>.trow,.me{gap:6px!important}.me{min-width:0}.greet{min-width:0}.greet small{letter-spacing:0!important;font-size:10px!important;white-space:nowrap}.greet b{font-size:14px!important;max-width:125px!important}.av{width:44px!important;height:44px!important}</style>
+
+<style>
+html{background:#7ccaf5}
+body{background:transparent!important}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+radial-gradient(ellipse 90px 30px at 18% 22%,#fff 60%,#fff0 100%),radial-gradient(ellipse 50px 34px at 24% 20%,#fff 60%,#fff0 100%),
+radial-gradient(ellipse 110px 34px at 85% 48%,#fffd 60%,#fff0 100%),radial-gradient(ellipse 60px 38px at 80% 46%,#fffd 60%,#fff0 100%),
+radial-gradient(ellipse 80% 16% at 10% 102%,#5fa83a 98%,#0000),radial-gradient(ellipse 90% 20% at 90% 104%,#77bd45 98%,#0000),
+linear-gradient(#1877e0,#55bdf5 45%,#bfeeff)}
+nav .ni{color:#fff!important;border-color:#0004!important;text-shadow:0 1px 2px #0009!important}
+nav .ni[data-tab=home]{background:#d9622b!important}
+nav .ni[data-tab=earn]{background:#2f6fd0!important}
+nav .ni[data-tab=team]{background:#8a4cc4!important}
+nav .ni[data-tab=profile]{background:#2f9e44!important}
+nav .mid{background:#e0a100!important}
+nav .ni.on{border:3px solid #fff!important}
+.vault{background:linear-gradient(#fffaf0,#fbe5b8)!important;border:3px solid #c58a3d!important;border-radius:22px!important;color:#4a2c12!important;padding:18px 14px!important}
+.vault .vbal{color:#23803a!important;text-shadow:none!important;margin:4px 0}
+.vlabel{font-weight:900;color:#80603c;margin-top:8px}
+.vbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.vbtns button{padding:13px 4px;font-size:14px}
+.vbtns .wbtn{background:#2f6fd0!important}
+.vstats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.vstats div{background:#fbeccb;border:3px solid #c58a3d;border-radius:16px;padding:10px 2px;text-align:center;font-weight:800;font-size:12px;color:#80603c;box-shadow:0 4px 0 #0003}
+.vstats b{display:block;font-size:20px;color:#4a2c12}
+</style>
+<script>
+(function(){
+  const q=s=>document.querySelector(s),vault=q('#profile .vault'),proof=q('#proof');
+  const label=document.createElement('div');label.className='vlabel';label.textContent='Total balance';
+  vault.querySelector('.vbal').before(label);
+  const btns=document.createElement('div');btns.className='vbtns';
+  btns.innerHTML='<button type="button" class="wbtn">⬆ Withdraw</button><button type="button">🎁 Earn More</button>';
+  proof.before(btns);
+  btns.children[0].onclick=()=>q('#pw').scrollIntoView({behavior:'smooth',block:'center'});
+  btns.children[1].onclick=()=>q('[data-go="ads"]').click();
+  const stats=document.createElement('div');stats.className='vstats';
+  stats.innerHTML='<div>Referrals<b></b></div><div>Ads watched<b></b></div><div>Tasks done<b></b></div>';
+  vault.after(stats);
+  const b=stats.querySelectorAll('b');
+  const paint=()=>{b[0].textContent=q('#refs-total').textContent;b[1].textContent=q('#adcount').textContent;b[2].textContent=q('#ring').textContent};
+  paint();setInterval(paint,1000);
+})();
+</script>
+
+<style>
+.vstats{display:none!important}
+.vcoin>.bnbcoin{display:none!important}
+.vrow{display:flex;align-items:center;justify-content:center;gap:10px}
+.vrow .vbal{margin:0}
+nav .ni[data-tab=profile] svg{fill:initial;stroke:none;filter:none!important;width:32px;height:30px}
+</style>
+<script>
+(function(){
+  const q=s=>document.querySelector(s),vcoin=q('#profile .vcoin'),bal=q('#wbal');
+  const wallet='<path d="M12 22L42 6l8 16z" fill="#4caf50" stroke="#1f6b2a" stroke-width="2"/><path d="M22 22L52 11l3 13z" fill="#7ccf6a" stroke="#1f6b2a" stroke-width="2"/><rect x="5" y="20" width="54" height="36" rx="8" fill="#a85d24" stroke="#4a2c12" stroke-width="3"/><rect x="10" y="25" width="44" height="26" rx="5" fill="none" stroke="#e8c48a" stroke-width="1.5" stroke-dasharray="4 3"/><rect x="40" y="31" width="21" height="14" rx="5" fill="#c9772f" stroke="#4a2c12" stroke-width="3"/><circle cx="47" cy="38" r="3" fill="#ffd34d"/>';
+  const money='<g stroke="#1f6b2a" stroke-width="2"><rect x="3" y="22" width="44" height="24" rx="4" fill="#3f9f46"/><rect x="5" y="16" width="44" height="24" rx="4" fill="#54b957"/><rect x="7" y="10" width="44" height="24" rx="4" fill="#8edb7a"/></g><text x="29" y="29" font-size="19" font-weight="900" text-anchor="middle" fill="#1f6b2a">$</text><circle cx="47" cy="43" r="14" fill="#ffc93c" stroke="#a66a00" stroke-width="3"/><text x="47" y="49" font-size="17" font-weight="900" text-anchor="middle" fill="#8a5200">$</text>';
+  const svg=(body,w)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 64 64" aria-hidden="true">'+body+'</svg>';
+  vcoin.insertAdjacentHTML('afterbegin',svg(wallet,96));
+  const row=document.createElement('div');row.className='vrow';bal.before(row);row.innerHTML=svg(money,52);row.append(bal);
+  const tab=q('nav .ni[data-tab=profile] svg');tab.setAttribute('viewBox','0 0 64 64');tab.innerHTML=wallet;
 })();
 </script>
