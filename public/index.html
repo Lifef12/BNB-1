@@ -509,7 +509,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
    =================================================================== */
 const BOT='NotCoinEarnTg_Bot';                     // bot username without @
 const ADSGRAM_BLOCK='67143';                     // rewarded ad block
-const ADSGRAM_INTERSTITIAL_BLOCK='PASTE_INTERSTITIAL_BLOCK_ID'; // popup block (keep PASTE… to disable)
+const ADSGRAM_INTERSTITIAL_BLOCK='int-68858'; // auto popup ads (AdsGram interstitial)
 const INTER_EVERY=2, INTER_COOLDOWN=30000, INTER_OPEN_DELAY=1500;
 const PROOF_URL='https://t.me/freeappsairdrops';        // "Payout proof" opens the payment channel
 let API='https://usdc-one-2-a7me.onrender.com';  // server URL
@@ -738,14 +738,13 @@ const unlimited=()=>run(async()=>{
 /* ===== Popup ads (interstitial) ===== */
 let tapCount=0, lastInter=0, interBusy=false, openShown=false;
 async function showPopup(force){
-  if(!inter||interBusy||blocked||!S||!S.isVerified||busy)return;
+  if(!inter||interBusy||blocked||!S||!S.isVerified||busy||adToken)return;
   if(!force){tapCount++;if(tapCount%INTER_EVERY!==0)return}
   if(Date.now()-lastInter<INTER_COOLDOWN)return;
   interBusy=true;
   try{await inter.show();lastInter=Date.now()}catch(e){}
   interBusy=false;
 }
-addEventListener('click',e=>{if(e.target.closest('button,[data-tab],[data-go],[data-link],[data-adsbtn]'))showPopup(false)});
 
 /* ===== Tasks ===== */
 $('tasks').onclick=e=>{
@@ -813,13 +812,10 @@ $('verify').onclick=async()=>{const r=await api('/api/verify');if(!blocked&&!fai
 /* ===== Navigation ===== */
 let lastAutoAd=Date.now()-90000;
 function autoAd(id){
-  if(id==='earn'||busy||adToken||Date.now()-lastAutoAd<120000||typeof show_12587107!=='function')return;
+  if(id==='earn'||Date.now()-lastAutoAd<120000)return;
   lastAutoAd=Date.now();
-  try{const p=show_12587107('pop');if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  showPopup(true);
 }
-addEventListener('load',()=>{try{
-  if(typeof show_12587107==='function')show_12587107({type:'inApp',inAppSettings:{frequency:2,capping:0.1,interval:30,timeout:5,everyPage:false}});
-}catch(e){}});
 function go(id){
   autoAd(id);
   document.querySelectorAll('nav .ni').forEach(x=>x.classList.toggle('on',x.dataset.tab===id));
