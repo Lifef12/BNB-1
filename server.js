@@ -191,8 +191,8 @@ async function tx(fn) {
 }
 
 let dbReady = false;
-const TAP_MAX = 500;          // roz 500 taps
-const TAP_REWARD = 1e7;       // 0.01 NOT har tap = 5 NOT roz
+const TAP_MAX = 300;          // roz 300 taps
+const TAP_REWARD = 1e7;       // 0.01 NOT har tap = 3 NOT roz
 const SCHEMA = [
 `CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
@@ -849,8 +849,8 @@ app.post('/api/tap', auth, wrap(async (req, res) => {
     const n = Math.floor(Number(req.body.taps));
     if (!(n >= 1 && n <= 50)) return res.json({ ok: false, error: 'Invalid taps' });
     const cur = 'CASE WHEN tap_day=$2 THEN tap_count ELSE 0 END';
-    await q(`UPDATE users SET tap_count = LEAST($4::int, (${cur}) + $3::int),
-             balance = balance + (LEAST($4::int, (${cur}) + $3::int) - (${cur}))::bigint * $5::bigint,
+    await q(`UPDATE users SET tap_count = GREATEST((${cur}), LEAST($4::int, (${cur}) + $3::int)),
+             balance = balance + GREATEST(0, LEAST($4::int, (${cur}) + $3::int) - (${cur}))::bigint * $5::bigint,
              tap_day = $2 WHERE id=$1`, [u.id, String(utcDay()), n, TAP_MAX, TAP_REWARD]);
     res.json({ ok: true, data: await userView(await getUser(u.id)) });
 }));
@@ -888,7 +888,7 @@ app.post('/api/bounty/submit', auth, wrap(async (req, res) => {
 app.post('/api/task', auth, wrap(async (req, res) => {
     const u = req.user;
     const taskId = String(req.body.taskId || '');
-    const task = TG_TASKS[taskId];
+    const task = taskId === 'tg2' ? null : TG_TASKS[taskId]; // tg2 app me nahi hai, is liye band
     if (!task) return res.json({ ok: false, error: 'Invalid task' });
     if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
     const sg = secGate(u, 'reward');
@@ -981,6 +981,12 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
 
     const now = Date.now();
     const out = await withLock('adst:' + u.id, async () => {
+        // Pichla ad claim na hua ho to 15s poore hone tak naya ad nahi khulega
+        const last = (await q(`SELECT status, started_at FROM ad_sessions WHERE user_id=$1 ORDER BY started_at DESC LIMIT 1`, [u.id])).rows[0];
+        if (last && last.status !== 'CLAIMED' && now - Number(last.started_at) < AD_MIN_WATCH_MS) {
+            const left = Math.min(AD_MIN_WATCH_MS, AD_MIN_WATCH_MS - (now - Number(last.started_at)));
+            return { error: `Please wait ${Math.ceil(left / 1000)} seconds before opening a new ad.` };
+        }
         const open = await q(`SELECT token, started_at FROM ad_sessions WHERE user_id=$1 AND status='OPEN' ORDER BY started_at DESC LIMIT 1`, [u.id]);
         if (open.rows[0]) {
             const age = now - Number(open.rows[0].started_at);
@@ -1575,9 +1581,19 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 </div>`).join('');
 
     let userBox = '';
+    let earn = '';
+    if (found) { // sirf dekhne ke liye, balance nahi badalta
+        const e = (await q(`SELECT
+            (SELECT COUNT(*) FROM user_tasks WHERE user_id=$1)::int AS tasks,
+            (SELECT COALESCE(SUM(bonus),0) FROM referrals WHERE referrer_id=$1)::text AS ref,
+            (SELECT COALESCE(SUM(reward),0) FROM yt_bounty WHERE user_id=$1 AND status='APPROVED')::text AS bounty,
+            (SELECT COALESCE(SUM(amount),0) FROM withdrawals WHERE user_id=$1 AND status='PENDING')::text AS pending`, [found.id])).rows[0];
+        earn = `<p>🔎 Tasks: <b>${e.tasks}</b> | Referral earning: <b>${fmtD(e.ref)}</b> | Bounty: <b>${fmtD(e.bounty)}</b> | Pending withdraw: <b>${fmtD(e.pending)}</b></p>`;
+    }
     if (found) {
         const fs = await userStats(found.id).catch(() => ({ refs: 0 }));
         userBox = `<div class="box">
+${earn}
 <p>👤 <b>${esc(found.username)}</b> | ID: <code>${esc(found.id)}</code></p>
 <p>💰 Balance: <b>${fmtD(found.balance)} ${COIN}</b> | 📤 Withdrawn: <b>${fmtD(found.totalWithdrawn)} ${COIN}</b></p>
 <p>✅ Verified: ${found.isVerified ? 'Yes' : 'No'} | 🚫 Banned: ${found.isBanned ? 'Yes' : 'No'} | 👥 Referrals: ${fs.refs} | Referred by: ${esc(found.referredBy || 'Direct')} | 🎬 Ads: ${found.adsWatched}</p>
