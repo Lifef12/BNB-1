@@ -335,10 +335,10 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
 
   <div class="card">
     <h2>Rewards</h2>
-    <div class="rwrow"><span>Daily Claim</span><em>0.5 $NOT COIN</em></div>
-    <div class="rwrow"><span>Per Task</span><em>5 $NOT COIN</em></div>
-    <div class="rwrow"><span>Per Referral</span><em>8 $NOT COIN</em></div>
-    <div class="rwrow"><span>Per Ad</span><em>0.5 $NOT COIN</em></div>
+    <div class="rwrow"><span>Daily Claim</span><em>0.1 $NOT COIN</em></div>
+    <div class="rwrow"><span>Per Task</span><em>3 $NOT COIN</em></div>
+    <div class="rwrow"><span>Per Referral</span><em>6 $NOT COIN</em></div>
+    <div class="rwrow"><span>Per Ad</span><em>0.3 $NOT COIN</em></div>
     <div class="rwrow"><span>Minimum Withdrawal</span><em>60 $NOT COIN</em></div>
   </div>
 
@@ -374,7 +374,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
       <div style="flex:1">
         <b style="color:#fff;font:900 16px 'Nunito'">Missions done</b>
         <div class="bar"><i id="barfill"></i></div>
-        <small style="color:#e3d9ff;font:800 13px 'Nunito'">Per task: <span id="left">5</span> $NOT COIN</small>
+        <small style="color:#e3d9ff;font:800 13px 'Nunito'">Per task: <span id="left">3</span> $NOT COIN</small>
       </div>
     </div>
   </div>
@@ -419,7 +419,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
     
       <div class="task">
         <div class="ti"><span>🎁</span></div>
-        <div class="tm"><b>Daily bonus</b><small>Claim once every 24 hours</small><span class="reward"><span class="bnbcoin xs"><svg class="bl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l3.2 3.2L12 8.9 8.8 5.7zM12 15.1l3.2 3.2L12 21.5l-3.2-3.2zM5.7 8.8L8.9 12l-3.2 3.2L2.5 12zM18.3 8.8L21.5 12l-3.2 3.2L15.1 12zM12 9.4l2.6 2.6-2.6 2.6-2.6-2.6z"/></svg></span> 0.5 $NOT COIN</span></div>
+        <div class="tm"><b>Daily bonus</b><small>Claim once every 24 hours</small><span class="reward"><span class="bnbcoin xs"><svg class="bl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l3.2 3.2L12 8.9 8.8 5.7zM12 15.1l3.2 3.2L12 21.5l-3.2-3.2zM5.7 8.8L8.9 12l-3.2 3.2L2.5 12zM18.3 8.8L21.5 12l-3.2 3.2L15.1 12zM12 9.4l2.6 2.6-2.6 2.6-2.6-2.6z"/></svg></span> 0.1 $NOT COIN</span></div>
         <button class="b-green dailybtn">Claim</button>
       </div>
       <div class="card">
@@ -682,7 +682,7 @@ function render(){
     const done=S.tasks&&S.tasks[id], yt=id[0]==='y', ready=S.proof&&S.proof.task===id;
     const label=done?'Done':ready?'Claim':opened[id]?(yt?'Submit':'Check'):'Start';
     const icon=yt?'<svg viewBox="0 0 24 24"><path d="'+YT+'"/></svg>':'<svg viewBox="0 0 24 24"><path d="'+TG+'"/></svg>';
-    return '<div class="task"><div class="ti'+(yt?' yt':'')+'">'+icon+'</div><div class="tm"><b>'+name+'</b><small>'+(yt?'Subscribe, submit and claim':'Join and check')+'</small><span class="reward"><span class="bnbcoin xs">'+BL+'</span> 5 $NOT COIN</span></div><button data-task="'+id+'"'+(done?' disabled':'')+' class="'+(done?'':'b-green')+'">'+label+'</button></div>'
+    return '<div class="task"><div class="ti'+(yt?' yt':'')+'">'+icon+'</div><div class="tm"><b>'+name+'</b><small>'+(yt?'Subscribe, submit and claim':'Join and check')+'</small><span class="reward"><span class="bnbcoin xs">'+BL+'</span> 3 $NOT COIN</span></div><button data-task="'+id+'"'+(done?' disabled':'')+' class="'+(done?'':'b-green')+'">'+label+'</button></div>'
   }).join('');
   const doneN=TASKS.filter(t=>S.tasks&&S.tasks[t[0]]).length;
   const pct=Math.round(doneN/TASKS.length*100);
@@ -914,7 +914,7 @@ nav .mid .wand .lg2{width:52px;height:52px}
 (function(){
 const LOGO='https://i.ibb.co/wtfzKx3/10300408.webp';
 const IMG='<img class="lg2" src="'+LOGO+'" alt="NOT">';
-const R={daily:0.5,task:5,ref:8,ad:0.5,min:60};
+const R={daily:0.1,task:3,ref:6,ad:0.3,min:60};
 const bnb=n=>String(+(+n||0).toFixed(2));
 const units=n=>Math.round((+n||0)*1e9);
 const logos=()=>document.querySelectorAll('svg.bl').forEach(s=>s.outerHTML=IMG);
