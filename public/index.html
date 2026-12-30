@@ -345,7 +345,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
   <div class="card" id="tapcard">
     <span class="sticker y">Tap to earn</span>
     <div id="tapcoin" role="button" aria-label="Tap coin"><img src="https://i.ibb.co/wtfzKx3/10300408.webp" alt="" draggable="false"></div>
-    <div class="taptop"><span id="tapsub">Every tap = 0.01 $NOT COIN</span><b id="tapcnt">0 / 500</b></div>
+    <div class="taptop"><span id="tapsub">Every tap = 0.01 $NOT COIN</span><b id="tapcnt">0 / 300</b></div>
     <div class="tapbar"><i id="tapfill"></i></div>
     <div id="streak" hidden></div>
   </div>
@@ -995,13 +995,13 @@ logos();
 (function(){
   const coin=document.getElementById('tapcoin');
   let pend=0,fly=0,timer=null;
-  const info=()=>(typeof S!=='undefined'&&S&&S.tap)||{done:0,max:500};
+  const info=()=>(typeof S!=='undefined'&&S&&S.tap)||{done:0,max:300};
   const total=()=>Math.min(info().max,info().done+fly+pend);
   function paint(){
     const t=info(),n=total(),full=n>=t.max;
     document.getElementById('tapcnt').textContent=n+' / '+t.max;
     document.getElementById('tapfill').style.width=(n/t.max*100)+'%';
-    document.getElementById('tapsub').textContent=full?'5 $NOT COIN earned. Come back tomorrow!':'Every tap = 0.01 $NOT COIN';
+    document.getElementById('tapsub').textContent=full?'3 $NOT COIN earned. Come back tomorrow!':'Every tap = 0.01 $NOT COIN';
     coin.classList.toggle('full',full);
   }
   async function flush(){
