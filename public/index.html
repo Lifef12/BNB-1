@@ -508,7 +508,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
    CONFIG (change these for the new bot)
    =================================================================== */
 const BOT='NotCoinEarnTg_Bot';                     // bot username without @
-const ADSGRAM_BLOCK='67143';                     // rewarded ad block
+const ADSGRAM_BLOCK='69242';                     // rewarded ad block (Tasks > Ads) - AdsGram
 const ADSGRAM_INTERSTITIAL_BLOCK='int-68858'; // auto popup ads (AdsGram interstitial)
 const INTER_EVERY=2, INTER_COOLDOWN=30000, INTER_OPEN_DELAY=1500;
 const PROOF_URL='https://t.me/freeappsairdrops';        // "Payout proof" opens the payment channel
@@ -727,7 +727,11 @@ const unlimited=()=>run(async()=>{
   const st=await api('/api/ad/start');if(fail(st))return;
   const t0=Date.now();
   // AdsGram resolves only when the ad was watched to the end
-  try{await adsgram.show()}catch(e){retryIdx=adIdx;adIdx=-1;return toast('Ad not completed or not available. Tap Open Again.')}
+  try{await adsgram.show()}catch(e){
+    retryIdx=adIdx;adIdx=-1;
+    // AdsGram error: state 'load' / 'no ads' = nothing to show right now; otherwise the user closed the ad early
+    const noAds=e&&(e.state==='load'||/no ads|not available|no_ads/i.test(String(e.description||e.message||'')));
+    return toast(noAds?'No ads available right now. Please try again in a minute.':'Ad not completed. Tap Open Again and watch the full ad.')}
   lastInter=Date.now(); // no popup ad right after a rewarded ad
   // Server accepts a claim only 15s after start, so wait out any time left (short ads)
   const left=(+st.minWatch||15000)+500-(Date.now()-t0);
