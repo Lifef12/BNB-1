@@ -336,16 +336,16 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
   <div class="card">
     <h2>Rewards</h2>
     <div class="rwrow"><span>Daily Claim</span><em>0.1 $NOT COIN</em></div>
-    <div class="rwrow"><span>Per Task</span><em>3 $NOT COIN</em></div>
-    <div class="rwrow"><span>Per Referral</span><em>6 $NOT COIN</em></div>
+    <div class="rwrow"><span>Per Task</span><em>2 $NOT COIN</em></div>
+    <div class="rwrow"><span>Per Referral</span><em>5 $NOT COIN</em></div>
     <div class="rwrow"><span>Per Ad</span><em>0.3 $NOT COIN</em></div>
-    <div class="rwrow"><span>Minimum Withdrawal</span><em>60 $NOT COIN</em></div>
+    <div class="rwrow"><span>Minimum Withdrawal</span><em>50 $NOT COIN</em></div>
   </div>
 
   <div class="card" id="tapcard">
     <span class="sticker y">Tap to earn</span>
     <div id="tapcoin" role="button" aria-label="Tap coin"><img src="https://i.ibb.co/wtfzKx3/10300408.webp" alt="" draggable="false"></div>
-    <div class="taptop"><span id="tapsub">Every tap = 0.01 $NOT COIN</span><b id="tapcnt">0 / 300</b></div>
+    <div class="taptop"><span id="tapsub">Every tap = 0.01 $NOT COIN</span><b id="tapcnt">0 / 100</b></div>
     <div class="tapbar"><i id="tapfill"></i></div>
     <div id="streak" hidden></div>
   </div>
@@ -356,7 +356,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
       <div style="flex:1;min-width:0">
         <span class="sticker y">Watch ads</span>
         <h2 style="margin-top:8px">Unlimited ads</h2>
-        <p>Watch the full ad and earn <b><span id="adrw2">200,000</span> $NOT COIN</b> each time.</p>
+        <p>Watch the full ad and earn <b><span id="adrw2">0.3</span> $NOT COIN</b> each time.</p>
       </div>
     </div>
     <button class="b-yel wide" data-adsbtn style="margin-top:12px">▶ WATCH ADS</button>
@@ -374,7 +374,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
       <div style="flex:1">
         <b style="color:#fff;font:900 16px 'Nunito'">Missions done</b>
         <div class="bar"><i id="barfill"></i></div>
-        <small style="color:#e3d9ff;font:800 13px 'Nunito'">Per task: <span id="left">3</span> $NOT COIN</small>
+        <small style="color:#e3d9ff;font:800 13px 'Nunito'">Per task: <span id="left">2</span> $NOT COIN</small>
       </div>
     </div>
   </div>
@@ -394,7 +394,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
       <div class="card dark">
         <span class="sticker y">Unlimited ads</span>
         <h2 style="margin-top:8px">Watch and earn</h2>
-        <p>Each ad gives <b><span id="adrw">200,000</span> $NOT COIN</b>. Watch the full ad, then claim.</p>
+        <p>Each ad gives <b><span id="adrw">0.3</span> $NOT COIN</b>. Watch the full ad, then claim.</p>
         <div style="display:flex;justify-content:space-between;margin-top:10px;font:900 14px 'Nunito';color:#fff"><span>Ads watched</span><b id="adcount" style="color:#ffd84d">0</b></div>
       </div>
       <div id="ulist" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -467,7 +467,7 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
 
   <div class="card" id="pw">
     <h2>Withdraw</h2>
-    <p class="min">Minimum withdraw: <span id="rules">60 $NOT COIN</span></p>
+    <p class="min">Minimum withdraw: <span id="rules">50 $NOT COIN</span></p>
     <div class="amtrow"><input id="amt" type="number" inputmode="numeric" placeholder="Amount of $NOT COIN"><button type="button" class="b-yel maxb" id="max">MAX</button></div>
     <input id="addr" placeholder="TON wallet address (UQ… / EQ…)" autocomplete="off">
     <button class="b-green wide" id="wd" style="margin-top:14px">⬇ WITHDRAW</button>
@@ -683,7 +683,7 @@ function render(){
     const done=S.tasks&&S.tasks[id], yt=id[0]==='y', ready=S.proof&&S.proof.task===id;
     const label=done?'Done':ready?'Claim':opened[id]?(yt?'Submit':'Check'):'Start';
     const icon=yt?'<svg viewBox="0 0 24 24"><path d="'+YT+'"/></svg>':'<svg viewBox="0 0 24 24"><path d="'+TG+'"/></svg>';
-    return '<div class="task"><div class="ti'+(yt?' yt':'')+'">'+icon+'</div><div class="tm"><b>'+name+'</b><small>'+(yt?'Subscribe, submit and claim':'Join and check')+'</small><span class="reward"><span class="bnbcoin xs">'+BL+'</span> 3 $NOT COIN</span></div><button data-task="'+id+'"'+(done?' disabled':'')+' class="'+(done?'':'b-green')+'">'+label+'</button></div>'
+    return '<div class="task"><div class="ti'+(yt?' yt':'')+'">'+icon+'</div><div class="tm"><b>'+name+'</b><small>'+(yt?'Subscribe, submit and claim':'Join and check')+'</small><span class="reward"><span class="bnbcoin xs">'+BL+'</span> 2 $NOT COIN</span></div><button data-task="'+id+'"'+(done?' disabled':'')+' class="'+(done?'':'b-green')+'">'+label+'</button></div>'
   }).join('');
   const doneN=TASKS.filter(t=>S.tasks&&S.tasks[t[0]]).length;
   const pct=Math.round(doneN/TASKS.length*100);
@@ -911,7 +911,7 @@ nav .mid .wand .lg2{width:52px;height:52px}
 (function(){
 const LOGO='https://i.ibb.co/wtfzKx3/10300408.webp';
 const IMG='<img class="lg2" src="'+LOGO+'" alt="NOT">';
-const R={daily:0.1,task:3,ref:6,ad:0.3,min:60};
+const R={daily:0.1,task:2,ref:5,ad:0.3,min:50};
 const bnb=n=>String(+(+n||0).toFixed(2));
 const units=n=>Math.round((+n||0)*1e9);
 const logos=()=>document.querySelectorAll('svg.bl').forEach(s=>s.outerHTML=IMG);
@@ -997,12 +997,13 @@ logos();
   const coin=document.getElementById('tapcoin');
   let pend=0,fly=0,timer=null;
   const info=()=>(typeof S!=='undefined'&&S&&S.tap)||{done:0,max:300};
-  const total=()=>Math.min(info().max,info().done+fly+pend);
+  const cap=()=>Math.min(100,info().max); // 100 taps x 0.01 = 1 NOT a day
+  const total=()=>Math.min(cap(),info().done+fly+pend);
   function paint(){
-    const t=info(),n=total(),full=n>=t.max;
-    document.getElementById('tapcnt').textContent=n+' / '+t.max;
-    document.getElementById('tapfill').style.width=(n/t.max*100)+'%';
-    document.getElementById('tapsub').textContent=full?'3 $NOT COIN earned. Come back tomorrow!':'Every tap = 0.01 $NOT COIN';
+    const max=cap(),n=total(),full=n>=max;
+    document.getElementById('tapcnt').textContent=n+' / '+max;
+    document.getElementById('tapfill').style.width=(n/max*100)+'%';
+    document.getElementById('tapsub').textContent=full?'1 $NOT COIN earned. Come back tomorrow!':'Every tap = 0.01 $NOT COIN';
     coin.classList.toggle('full',full);
   }
   async function flush(){
@@ -1019,7 +1020,7 @@ logos();
     e.preventDefault();
     if(!e.isTrusted)return;
     if(!INIT||!S){toast('Open this app from the bot to tap.');return}
-    if(total()>=info().max)return;
+    if(total()>=cap())return;
     pend++;
     const b=coin.getBoundingClientRect(),f=document.createElement('span');
     f.className='tapfx';f.textContent='+0.01';
