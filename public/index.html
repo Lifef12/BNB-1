@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>$NOT COIN</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src='//libtl.com/sdk.js' data-zone='12587107' data-sdk='show_12587107'></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,700;0,800;0,900;1,800;1,900&display=swap">
 <style>
@@ -724,15 +723,15 @@ const unlimited=()=>run(async()=>{
   if(adToken){const r=await api('/api/ad/claim',{token:adToken});
     if(fail(r)){if(/expired|invalid|full ad|too early/i.test(r.error))adToken=null;return}
     adToken=null;return toast('Reward claimed!')}
-  if(typeof show_12587107!=='function')return toast('Ad is not ready. Try again shortly.');
+  if(!adsgram)return toast('Ad is not ready. Try again shortly.');
   const st=await api('/api/ad/start');if(fail(st))return;
-  // Reward only if the ad is completed after at least 15 seconds, without leaving early
-  const t0=Date.now();let leftEarly=false,done=true;
-  const onHide=()=>{if(document.hidden&&Date.now()-t0<15000)leftEarly=true};
-  document.addEventListener('visibilitychange',onHide);
-  try{await show_12587107()}catch(e){done=false}
-  document.removeEventListener('visibilitychange',onHide);
-  if(!done||leftEarly||Date.now()-t0<15000){retryIdx=adIdx;adIdx=-1;return toast('Ad not completed. Tap Open Again and watch for 15 seconds.')}
+  const t0=Date.now();
+  // AdsGram resolves only when the ad was watched to the end
+  try{await adsgram.show()}catch(e){retryIdx=adIdx;adIdx=-1;return toast('Ad not completed or not available. Tap Open Again.')}
+  lastInter=Date.now(); // no popup ad right after a rewarded ad
+  // Server accepts a claim only 15s after start, so wait out any time left (short ads)
+  const left=(+st.minWatch||15000)+500-(Date.now()-t0);
+  if(left>0)await new Promise(done=>setTimeout(done,left));
   retryIdx=-1;adToken=st.token;toast('Ad watched. Tap Claim reward.');
 });
 
