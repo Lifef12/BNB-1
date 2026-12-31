@@ -116,12 +116,12 @@ const toMicro = x => Math.round(Number(x) * U);
 const fromMicro = m => Math.round(Number(m) || 0) / U;
 const fmtD = m => (Number(m) / U).toLocaleString('en-US', { maximumFractionDigits: 12 });
 
-const TASK_REWARD = 3e9; // 3 NOT
-const REF_BONUS = 6e9; // 6 NOT
+const TASK_REWARD = 2e9; // 2 NOT
+const REF_BONUS = 5e9; // 5 NOT
 const JOIN_BONUS = 5e8; // 0.5 NOT
 const DAILY_BONUS = 1e8; // 0.1 NOT
 const DAILY_MS = 24 * 3600 * 1000;
-const MIN_WITHDRAW = 60e9; // 60 NOT
+const MIN_WITHDRAW = 50e9; // 50 NOT
 const MIN_ADS = 0; // withdraw ke liye ads ki shart band
 const MIN_REFS = 2; // sirf PEHLI withdraw ke liye
 // Jis user ki ek bhi withdraw PAID ho chuki hai, us par refer ki shart nahi
@@ -191,8 +191,8 @@ async function tx(fn) {
 }
 
 let dbReady = false;
-const TAP_MAX = 300;          // roz 300 taps
-const TAP_REWARD = 1e7;       // 0.01 NOT har tap = 3 NOT roz
+const TAP_MAX = 100;          // roz 100 taps
+const TAP_REWARD = 1e7;       // 0.01 NOT har tap = 1 NOT roz
 const SCHEMA = [
 `CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
