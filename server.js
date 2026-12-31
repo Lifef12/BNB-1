@@ -469,18 +469,25 @@ async function secUaCheck(u, req) {
 
 // ---------- TELEGRAM ----------
 async function tg(method, body) {
-    try {
-        const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-            signal: AbortSignal.timeout(8000)
-        });
-        return await r.json();
-    } catch (e) {
-        console.log('Telegram error:', method, e.message);
-        return { ok: false, description: e.message };
+    // Network ki ghalti par (fetch failed / timeout) 3 baar koshish, har baar thoda waqfa
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+            const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+                signal: AbortSignal.timeout(12000)
+            });
+            return await r.json();
+        } catch (e) {
+            lastErr = e;
+            const cause = e.cause && (e.cause.code || e.cause.message) ? ` (${e.cause.code || e.cause.message})` : '';
+            console.log(`Telegram network error [${method}] attempt ${attempt}/3:`, e.message + cause);
+            if (attempt < 3) await sleep(1000 * attempt);
+        }
     }
+    return { ok: false, network: true, description: lastErr ? lastErr.message : 'network error' };
 }
 const sendMsg = (chat_id, text, reply_markup, html = true) =>
     tg('sendMessage', { chat_id, text, reply_markup, ...(html ? { parse_mode: 'HTML' } : {}) });
@@ -499,7 +506,13 @@ async function isMember(channel, userId) {
         await sleep((Math.min(Number(r.parameters && r.parameters.retry_after) || 1, 5)) * 1000 + 100);
         r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) });
     }
-    if (!r.ok) { console.log('getChatMember failed for', channel, '|', r.description || '', '(bot ko channel me ADMIN banao)'); return null; }
+    if (!r.ok) {
+        const d = r.description || '';
+        if (r.network) console.log('getChatMember network fail for', channel, '| user', userId, '| retry ke baad bhi nahi hua');
+        else if (/not enough rights|chat not found|bot is not a member|Forbidden/i.test(d)) console.log('CONFIG ERROR getChatMember', channel, '|', d, '(bot ko channel me ADMIN banao / username check karo)');
+        else console.log('getChatMember failed for', channel, '| user', userId, '|', d);
+        return null;
+    }
     const s = r.result.status;
     return ['member', 'administrator', 'creator'].includes(s) || (s === 'restricted' && r.result.is_member === true);
 }
