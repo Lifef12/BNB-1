@@ -979,12 +979,16 @@ app.get('/api/monetag/postback', wrap(async (req, res) => {
 // ---------- ADSGRAM REWARD URL (server-to-server confirmation) ----------
 // AdsGram me: https://YOUR-DOMAIN/api/adsgram/reward?secret=SECRET&userid=[userId]
 app.get('/api/adsgram/reward', wrap(async (req, res) => {
+    // har request log hoti hai (secret kabhi log nahi hota)
+    console.log('AdsGram hit: userid=' + String(req.query.userid || '').slice(0, 20) +
+        ' secret=' + (safeEq(req.query.secret || '', ADSGRAM_REWARD_SECRET) ? 'OK' : 'GALAT'));
     if (!ADSGRAM_REWARD_SECRET || !safeEq(req.query.secret || '', ADSGRAM_REWARD_SECRET)) return res.sendStatus(403);
     const uid = String(req.query.userid || '');
     if (/^\d{1,20}$/.test(uid)) await q(
         `UPDATE ad_sessions SET adsgram_ok=TRUE WHERE token = (SELECT token FROM ad_sessions
          WHERE user_id=$1 AND status='OPEN' AND started_at >= $2 ORDER BY started_at DESC LIMIT 1)`,
         [uid, Date.now() - AD_TOKEN_TTL_MS]).then(r => {
+            console.log('AdsGram result: userid=' + uid + (r.rowCount ? ' ad confirm ho gaya' : ' koi open ad nahi mila'));
             if (r.rowCount && ADSGRAM_MODE === 'auto' && !ADSGRAM_REQUIRE_CALLBACK) {
                 ADSGRAM_REQUIRE_CALLBACK = true;
                 console.log('AdsGram callback OK: ab har ad reward ke liye confirmation lazmi hai');
