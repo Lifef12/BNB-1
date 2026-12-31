@@ -10,7 +10,7 @@ types.setTypeParser(20, v => parseInt(v, 10));
 // =====================================================================
 // MASTER SWITCH: anti-fraud / security system. false = koi user auto-block nahi.
 // =====================================================================
-const SECURITY_ON = false;
+const SECURITY_ON = true;
 
 // ---------- ANTI-FRAUD HELPERS ----------
 const AF = (() => {
@@ -28,10 +28,10 @@ const W = {
     INVALID_TOKEN: 5,
     FOREIGN_TOKEN: 10,
     FAKE_REWARD: 10,
-    MACHINE_TIMING: 10,
-    NO_UA: 10,
+    MACHINE_TIMING: 5,
+    NO_UA: 5,
     AUTOMATION_UA: 10,
-    FAST_AD_CYCLE: 5
+    FAST_AD_CYCLE: 1
 };
 const AUTO_RE = /headless|phantomjs|puppeteer|playwright|selenium|webdriver|python-requests|python-urllib|aiohttp|httpx|curl\/|wget|axios|node-fetch|undici|okhttp\/|go-http-client|java\/|libwww|scrapy|postman|insomnia/i;
 const isAutomationUA = ua => AUTO_RE.test(String(ua || ''));
@@ -136,6 +136,11 @@ const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AD_NEXT_MIN_MS = 2000;
 // false = adhoora ad 15s ke baad khud khatam hota hai, naya Open ho sakta hai (HTML me SDK fail hone par user lock nahi hota)
 const AD_STRICT_CLAIM_FIRST = false;
+const AD_DAILY_LIMIT = Number(process.env.AD_DAILY_LIMIT) || 100; // 24 ghante me max ads
+const ADSGRAM_REWARD_SECRET = String(process.env.ADSGRAM_REWARD_SECRET || '');
+// 'true' = hamesha lazmi, 'false' = band, khali (auto) = pehli sahi AdsGram callback ke baad khud lazmi
+const ADSGRAM_MODE = String(process.env.ADSGRAM_REQUIRE_CALLBACK || 'auto');
+let ADSGRAM_REQUIRE_CALLBACK = ADSGRAM_MODE === 'true';
 const MONETAG_ZONE_ID = String(process.env.MONETAG_ZONE_ID || '12587107');
 const MONETAG_POSTBACK_SECRET = String(process.env.MONETAG_POSTBACK_SECRET || '');
 const MONETAG_REQUIRE_POSTBACK = String(process.env.MONETAG_REQUIRE_POSTBACK || 'false') === 'true';
@@ -321,6 +326,10 @@ async function initDB() {
     try {
         await resetOnce();
         for (const sql of SCHEMA) await q(sql);
+        await q('ALTER TABLE ad_sessions ADD COLUMN IF NOT EXISTS adsgram_ok BOOLEAN DEFAULT FALSE');
+        // restart ke baad bhi auto mode yaad rahe
+        if (ADSGRAM_MODE === 'auto' && ADSGRAM_REWARD_SECRET &&
+            (await q('SELECT 1 FROM ad_sessions WHERE adsgram_ok = TRUE LIMIT 1')).rows[0]) ADSGRAM_REQUIRE_CALLBACK = true;
         dbReady = true;
         console.log('✅ PostgreSQL ready (tables OK)');
         await q(`UPDATE users SET sec_status='OK', sec_reason='', sec_until=0, sec_score=0, sec_restrict_count=0, sec_review=FALSE
@@ -967,6 +976,23 @@ app.get('/api/monetag/postback', wrap(async (req, res) => {
     res.send('OK');
 }));
 
+// ---------- ADSGRAM REWARD URL (server-to-server confirmation) ----------
+// AdsGram me: https://YOUR-DOMAIN/api/adsgram/reward?secret=SECRET&userid=[userId]
+app.get('/api/adsgram/reward', wrap(async (req, res) => {
+    if (!ADSGRAM_REWARD_SECRET || !safeEq(req.query.secret || '', ADSGRAM_REWARD_SECRET)) return res.sendStatus(403);
+    const uid = String(req.query.userid || '');
+    if (/^\d{1,20}$/.test(uid)) await q(
+        `UPDATE ad_sessions SET adsgram_ok=TRUE WHERE token = (SELECT token FROM ad_sessions
+         WHERE user_id=$1 AND status='OPEN' AND started_at >= $2 ORDER BY started_at DESC LIMIT 1)`,
+        [uid, Date.now() - AD_TOKEN_TTL_MS]).then(r => {
+            if (r.rowCount && ADSGRAM_MODE === 'auto' && !ADSGRAM_REQUIRE_CALLBACK) {
+                ADSGRAM_REQUIRE_CALLBACK = true;
+                console.log('AdsGram callback OK: ab har ad reward ke liye confirmation lazmi hai');
+            }
+        });
+    res.send('OK');
+}));
+
 // ---------- WATCH ADS ----------
 app.post('/api/ad/start', auth, wrap(async (req, res) => {
     const u = req.user;
@@ -987,6 +1013,8 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
             const left = Math.min(AD_MIN_WATCH_MS, AD_MIN_WATCH_MS - (now - Number(last.started_at)));
             return { error: `Please wait ${Math.ceil(left / 1000)} seconds before opening a new ad.` };
         }
+        const day = (await q(`SELECT COUNT(*)::int AS n FROM ad_sessions WHERE user_id=$1 AND status='CLAIMED' AND claimed_at > $2`, [u.id, now - 86400000])).rows[0];
+        if (day.n >= AD_DAILY_LIMIT) return { error: `Daily limit: ${AD_DAILY_LIMIT} ads. Please come back later.` };
         const open = await q(`SELECT token, started_at FROM ad_sessions WHERE user_id=$1 AND status='OPEN' ORDER BY started_at DESC LIMIT 1`, [u.id]);
         if (open.rows[0]) {
             const age = now - Number(open.rows[0].started_at);
@@ -1026,6 +1054,7 @@ async function adClaimDiagnose(u, tok, now, req) {
         return { msg: 'Ad 15 seconds se pehle band ho gaya. Reward nahi mila. Dobara Watch Ad dabao aur poora ad dekho.', act };
     }
     if (MONETAG_REQUIRE_POSTBACK && !f.monetag_ok) return { msg: 'Ad not confirmed yet. Please wait a few seconds and try again.', act: 'LOG' };
+    if (ADSGRAM_REQUIRE_CALLBACK && !f.adsgram_ok) return { msg: 'Ad not confirmed yet. Please wait a few seconds and try again.', act: 'LOG' };
     await q(`UPDATE ad_sessions SET status='EXPIRED' WHERE token=$1 AND status='OPEN'`, [tok]);
     return { msg: expired, act: 'LOG' };
 }
@@ -1061,6 +1090,7 @@ app.post('/api/ad/claim', auth, wrap(async (req, res) => {
                 `UPDATE ad_sessions SET status='CLAIMED', claimed_at=$4
                  WHERE token=$1 AND user_id=$2 AND status='OPEN' AND started_at <= $3 AND started_at >= $5
                    ${MONETAG_REQUIRE_POSTBACK ? 'AND monetag_ok = TRUE' : ''}
+                   ${ADSGRAM_REQUIRE_CALLBACK ? 'AND adsgram_ok = TRUE' : ''}
                  RETURNING *`,
                 [tok, u.id, now - AD_MIN_WATCH_MS, now, now - AD_TOKEN_TTL_MS]
             );
