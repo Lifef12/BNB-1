@@ -6,7 +6,6 @@
 <title>$NOT COIN</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<script src="//libtl.com/sdk.js" data-zone="12587107" data-sdk="show_12587107"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,700;0,800;0,900;1,800;1,900&display=swap">
 <style>
 /* =====================================================================
@@ -718,27 +717,43 @@ function uRender(){
 }
 $('ulist').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;adIdx=+b.dataset.i;unlimited()};
 addEventListener('scroll',()=>{if($('earn').classList.contains('on')&&$('cats').dataset.cur==='ads'&&innerHeight+scrollY>document.documentElement.scrollHeight-600){uCount+=4;uRender()}},{passive:true});
+const DIRECT_LINK='https://uplcm.com/4/12617028', DIRECT_MIN=15000;
+// 'ok' = 15s bahar raha, 'early' = jaldi wapas, 'none' = link khula hi nahi
+function watchDirectLink(min){
+  return new Promise(resolve=>{
+    let left=0;
+    const away=()=>{if(!left){left=Date.now();clearTimeout(guard)}};
+    const back=()=>{if(left&&!document.hidden)end(Date.now()-left>=min-500?'ok':'early')};
+    const vis=()=>document.hidden?away():back();
+    const end=r=>{
+      clearTimeout(guard);
+      document.removeEventListener('visibilitychange',vis);
+      removeEventListener('blur',away);removeEventListener('focus',back);
+      if(tg&&tg.offEvent){tg.offEvent('deactivated',away);tg.offEvent('activated',back)}
+      resolve(r)};
+    const guard=setTimeout(()=>end('none'),8000);
+    document.addEventListener('visibilitychange',vis);
+    addEventListener('blur',away);addEventListener('focus',back);
+    if(tg&&tg.onEvent){tg.onEvent('deactivated',away);tg.onEvent('activated',back)}
+  });
+}
 const unlimited=()=>run(async()=>{
+  let t0=Date.now();
   uRender();
   if(adToken){const r=await api('/api/ad/claim',{token:adToken});
     if(fail(r)){if(/expired|invalid|full ad|too early/i.test(r.error))adToken=null;return}
     adToken=null;return toast('Reward claimed!')}
-  const monetag=window.show_12587107;
-  if(!monetag)return toast('Ad is not ready. Try again shortly.');
-  const st=await api('/api/ad/start');if(fail(st))return;
-  const t0=Date.now();
-  // Monetag rewarded interstitial. Preload first (15s limit) so the button cannot hang on an ad that never loads
-  try{
-    await Promise.race([monetag({type:'preload'}),new Promise((_,no)=>setTimeout(()=>no('timeout'),15000))]);
-    stage('Showing ad…');
-    // safety limit: release the button if Monetag never answers
-    await Promise.race([monetag(),new Promise((_,no)=>setTimeout(()=>no('timeout'),90000))]);
-  }catch(e){
+  // Monetag direct link: user link par 15s ruke, tabhi Claim. Jaldi wapas aaye to naye sire se.
+  const startP=api('/api/ad/start').then(r=>{t0=Date.now();return r}); // 15s server ke start se      // link pehle kholo (tap ke foran baad), server saath saath
+  const visit=watchDirectLink(DIRECT_MIN);
+  open_(DIRECT_LINK);
+  const [st,result]=await Promise.all([startP,visit]);
+  if(fail(st)){retryIdx=adIdx;adIdx=-1;return}
+  if(result!=='ok'){
     retryIdx=adIdx;adIdx=-1;
-    return toast('Ad not available or not completed. Please try again in a minute.')}
-  lastInter=Date.now(); // no popup ad right after a rewarded ad
-  // Server accepts a claim only 15s after start, so wait out any time left (short ads)
-  const left=(+st.minWatch||15000)+500-(Date.now()-t0);
+    return toast(result==='none'?'The ad did not open. Please try again.':'Ad not completed. Tap Open Again and stay for 15 seconds.')}
+  lastInter=Date.now(); // ad ke foran baad popup nahi
+  const left=(+st.minWatch||DIRECT_MIN)+500-(Date.now()-t0);
   if(left>0)await new Promise(done=>setTimeout(done,left));
   retryIdx=-1;adToken=st.token;toast('Ad watched. Tap Claim reward.');
 });
