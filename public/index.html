@@ -508,8 +508,8 @@ body.locked .topbar,body.locked main,body.locked nav{display:none!important}
    CONFIG (change these for the new bot)
    =================================================================== */
 const BOT='NotCoinEarnTg_Bot';                     // bot username without @
-const ADSGRAM_BLOCK='69242';                     // rewarded ad block (Tasks > Ads) - AdsGram
-const ADSGRAM_INTERSTITIAL_BLOCK='int-68858'; // auto popup ads (AdsGram interstitial)
+const ADSGRAM_BLOCK='69481';                     // reward ads (Tasks > Ads)
+const ADSGRAM_INTERSTITIAL_BLOCK='int-69482'; // auto ads (AdsGram interstitial)
 const INTER_EVERY=2, INTER_COOLDOWN=30000, INTER_OPEN_DELAY=1500;
 const PROOF_URL='https://t.me/freeappsairdrops';        // "Payout proof" opens the payment channel
 let API='https://usdc-one-2-a7me.onrender.com';  // server URL
@@ -592,7 +592,8 @@ function block(msg){
 /* Adsgram */
 let adsgram=null, inter=null;
 try{if(window.Adsgram){
-  if(ADSGRAM_INTERSTITIAL_BLOCK&&!ADSGRAM_INTERSTITIAL_BLOCK.startsWith('PASTE'))inter=window.Adsgram.init({blockId:ADSGRAM_INTERSTITIAL_BLOCK});
+  adsgram=window.Adsgram.init({blockId:ADSGRAM_BLOCK});
+  inter=window.Adsgram.init({blockId:ADSGRAM_INTERSTITIAL_BLOCK});
 }}catch(e){}
 
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
@@ -717,43 +718,20 @@ function uRender(){
 }
 $('ulist').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;adIdx=+b.dataset.i;unlimited()};
 addEventListener('scroll',()=>{if($('earn').classList.contains('on')&&$('cats').dataset.cur==='ads'&&innerHeight+scrollY>document.documentElement.scrollHeight-600){uCount+=4;uRender()}},{passive:true});
-const DIRECT_LINK='https://uplcm.com/4/12617028', DIRECT_MIN=15000;
-// 'ok' = 15s bahar raha, 'early' = jaldi wapas, 'none' = link khula hi nahi
-function watchDirectLink(min){
-  return new Promise(resolve=>{
-    let left=0;
-    const away=()=>{if(!left){left=Date.now();clearTimeout(guard)}};
-    const back=()=>{if(left&&!document.hidden)end(Date.now()-left>=min-500?'ok':'early')};
-    const vis=()=>document.hidden?away():back();
-    const end=r=>{
-      clearTimeout(guard);
-      document.removeEventListener('visibilitychange',vis);
-      removeEventListener('blur',away);removeEventListener('focus',back);
-      if(tg&&tg.offEvent){tg.offEvent('deactivated',away);tg.offEvent('activated',back)}
-      resolve(r)};
-    const guard=setTimeout(()=>end('none'),8000);
-    document.addEventListener('visibilitychange',vis);
-    addEventListener('blur',away);addEventListener('focus',back);
-    if(tg&&tg.onEvent){tg.onEvent('deactivated',away);tg.onEvent('activated',back)}
-  });
-}
 const unlimited=()=>run(async()=>{
   let t0=Date.now();
   uRender();
   if(adToken){const r=await api('/api/ad/claim',{token:adToken});
     if(fail(r)){if(/expired|invalid|full ad|too early/i.test(r.error))adToken=null;return}
     adToken=null;return toast('Reward claimed!')}
-  // Monetag direct link: user link par 15s ruke, tabhi Claim. Jaldi wapas aaye to naye sire se.
-  const startP=api('/api/ad/start').then(r=>{t0=Date.now();return r}); // 15s server ke start se      // link pehle kholo (tap ke foran baad), server saath saath
-  const visit=watchDirectLink(DIRECT_MIN);
-  open_(DIRECT_LINK);
-  const [st,result]=await Promise.all([startP,visit]);
-  if(fail(st)){retryIdx=adIdx;adIdx=-1;return}
-  if(result!=='ok'){
-    retryIdx=adIdx;adIdx=-1;
-    return toast(result==='none'?'The ad did not open. Please try again.':'Ad not completed. Tap Open Again and stay for 15 seconds.')}
-  lastInter=Date.now(); // ad ke foran baad popup nahi
-  const left=(+st.minWatch||DIRECT_MIN)+500-(Date.now()-t0);
+  // AdsGram reward ad: poora dekhne par hi show() resolve hota hai
+  if(!adsgram){adIdx=-1;return toast('Ad is not ready yet. Please try again shortly.')}
+  const st=await api('/api/ad/start');if(fail(st)){adIdx=-1;return}
+  t0=Date.now();
+  try{const r=await adsgram.show();if(r&&r.done===false)throw r}
+  catch(e){retryIdx=adIdx;adIdx=-1;return toast('Ad not completed. Tap Open Again and watch the full ad.')}
+  lastInter=Date.now(); // reward ad ke foran baad auto ad nahi
+  const left=(+st.minWatch||15000)+500-(Date.now()-t0); // server ka minimum waqt
   if(left>0)await new Promise(done=>setTimeout(done,left));
   retryIdx=-1;adToken=st.token;toast('Ad watched. Tap Claim reward.');
 });
