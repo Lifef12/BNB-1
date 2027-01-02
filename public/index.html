@@ -1398,3 +1398,63 @@ nav .mid .wand .lg2{width:100%!important;height:100%!important}
 </script>
 <style>#home .wordmark .bigc svg text{text-shadow:none!important}</style>
 <style>#ytb,#tgb{display:none!important}</style>
+<!-- ===== 3D DARK THEME (design only) ===== -->
+<style id="d3">
+:root{--ink:#f1f8fb;--mu:#a9c1cc;--lav:#14222b}
+html{background:#0c171e!important}
+html body{color:#f1f8fb;background:transparent!important}
+body::before,#spl::before,#spl::after{display:none!important}
+#cubes{position:fixed;inset:-40px;z-index:-1;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:80px;gap:3px;perspective:600px;overflow:hidden;pointer-events:none}
+#cubes i{background:linear-gradient(145deg,#263c49,#1d303b 45%,#15252e);box-shadow:inset 1px 1px #ffffff18,4px 6px 10px #0008;animation:pop 7s ease-in-out infinite}
+@keyframes pop{50%{transform:translateZ(28px);filter:brightness(1.25)}}
+html body #gate,html body #spl{background:radial-gradient(circle at 50% 35%,#263c49,#0c171e 75%)!important;color:#f1f8fb}
+html body #spl h1,html body #spl h1 span,html body .sp-pct,html body .sp-msg{color:#f1f8fb!important}
+main{perspective:900px}
+html body section.on{animation:flip .5s ease}
+@keyframes flip{from{opacity:0;transform:rotateY(-18deg) translateZ(-80px)}}
+html body .card,html body .card.dark,html body .task,html body .adcard,html body .cats,html body .mbox,html body .vault,html body .board,html body .topbar,html body .jrow{--k:#16464d;background:linear-gradient(145deg,var(--k),#121d26 140%)!important;border:1px solid #ffffff38!important;border-left:6px solid color-mix(in srgb,var(--k),#fff 45%)!important;border-radius:20px!important;color:#f1f8fb!important;box-shadow:0 8px 0 #081015,0 18px 28px #0008,inset 0 1px #fff3!important;transform-style:preserve-3d}
+html body .topbar{--k:#25313d}
+html body section>:nth-child(2),html body .task:nth-child(4n+2),html body .adcard:nth-child(4n+2){--k:#33285c}
+html body section>:nth-child(3),html body .task:nth-child(4n+3),html body .adcard:nth-child(4n+3){--k:#55243f}
+html body section>:nth-child(4),html body .task:nth-child(4n+4),html body .adcard:nth-child(4n+4){--k:#54401a}
+html body .card b,html body .card h2,html body .card h3,html body .tm b,html body .info b,html body .jrow b,html body .card p,html body .vlabel,html body .hrow{color:#f1f8fb!important}
+html body p,html body .tm small,html body .info small,html body [style*="80603c"]{color:#a9c1cc!important}
+html body .info em,html body .hrow b,html body .vbal,html body .min span,html body .mdet b.amt{color:#6df59a!important}
+html body .mdet,html body .dayc .ic,html body #umenu,html body #umenu .ubal,html body #umenu .uprof{background:#0c171e!important;color:#f1f8fb!important;border-color:#ffffff30!important}
+html body input{background:#0c171e!important;border:1px solid #ffffff40!important;color:#f1f8fb!important}
+html body .ti,html body .art,html body .av,html body #tapcoin{background:#0c171e!important;box-shadow:0 4px 0 #081015!important}
+html body .wordmark .bigc{background:linear-gradient(150deg,#ffffff24,#ffffff0a)!important;border:1px solid #ffffff38!important;border-radius:20px!important;box-shadow:0 8px 0 #081015!important}
+html body button,html body .bsend,html body .jrow a{border:1px solid #ffffff45!important;border-radius:12px!important;background:linear-gradient(135deg,#6d5ae0,#3f7fc4)!important;color:#fff!important;box-shadow:0 5px 0 #081015!important}
+html body button:disabled,html body .task button:disabled{background:#3a4752!important;color:#aab!important}
+html body .cats button.on,html body .b-green:not(:disabled){background:linear-gradient(135deg,#17936f,#0e7c86)!important}
+html body nav{display:grid;gap:6px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;align-items:end!important;width:min(96%,460px)!important}
+html body nav button.ni[data-tab],html body nav button.mid{width:100%!important;height:58px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px!important;border-radius:16px!important;background:#25313d!important;border:1px solid #ffffff35!important;color:#b4c5d1!important;font-size:11px!important;box-shadow:0 6px 0 #081015!important;top:0!important;transform:none!important}
+html body nav button.ni.on[data-tab],html body nav button.mid.on{background:#34485a!important;border:2px solid #8fb8d8!important;color:#fff!important;transform:translateY(-7px)!important}
+html body nav .ni svg,html body nav .mid svg{width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;filter:none!important}
+html body nav .mid .wand{width:auto!important;height:auto!important;background:none!important;border:0!important;box-shadow:none!important;display:block}
+html body nav .badge{right:4px;top:-6px}
+</style>
+<script>
+(function(){
+  const bg=document.createElement('div');bg.id='cubes';bg.setAttribute('aria-hidden','true');
+  for(let i=0;i<84;i++){const c=document.createElement('i');c.style.animationDelay=-(Math.random()*7)+'s';bg.append(c)}
+  document.body.prepend(bg);
+  const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+  const icons={home:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    earn:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 3h6v3H9zM8.5 13.5l2.5 2.5 4.5-5"/>',
+    team:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-8 12-8 12 0M18 8v6M15 11h6"/>',
+    profile:'<path d="M20 8V6H5a2 2 0 010-4h13v4M3 4v14a2 2 0 002 2h16V8H5M16 14h2"/>'};
+  Object.keys(icons).forEach(k=>{const old=document.querySelector('nav [data-tab="'+k+'"] svg');if(old)old.outerHTML=svg(icons[k])});
+  const w=document.querySelector('nav .mid .wand');if(w)w.innerHTML=svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/>');
+  const Q='.card,.task,.adcard,.vault,.board';
+  const flat=()=>document.querySelectorAll(Q).forEach(x=>x.style.transform='');
+  addEventListener('pointermove',e=>{
+    flat();
+    const c=e.target.closest&&e.target.closest(Q);
+    if(!c||e.target.closest('button,input,textarea,#tapcoin,#mo,#pop'))return;
+    const r=c.getBoundingClientRect();
+    c.style.transform='perspective(900px) rotateY('+(((e.clientX-r.left)/r.width-.5)*8)+'deg) rotateX('+(-((e.clientY-r.top)/r.height-.5)*8)+'deg)';
+  },{passive:true});
+  addEventListener('pointerup',flat);addEventListener('pointercancel',flat);
+})();
+</script>
